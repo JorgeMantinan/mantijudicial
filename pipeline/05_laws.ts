@@ -113,6 +113,26 @@ const TARGETS: NormTarget[] = [
   { key: "rd-1971-1999", pattern: "1971/1999", known: "BOE-A-2000-1546" },
   { key: "ley-5-2025", pattern: "5/2025", known: "BOE-A-2025-15424" },
   { key: "lo-1-1982", pattern: "1/1982", known: "BOE-A-1982-11196" },
+  // Resueltos en la auditoría UNKNOWN_NORM (2026-11-24) — ids confirmados en catálogo.
+  { key: "orden-eha-2899-2011", pattern: "2899/2011", known: "BOE-A-2011-17015" },
+  { key: "trlhl-haciendas-locales", pattern: "haciendas locales", known: "BOE-A-2004-4214" },
+  { key: "trlrcscvm-circulacion", pattern: "circulacion de vehiculos", known: "BOE-A-2004-18911" },
+  { key: "rsorcscvm-seguro-obligatorio", pattern: "seguro obligatorio", known: "BOE-A-2008-14915" },
+  { key: "lopd-15-1999", pattern: "proteccion de datos", known: "BOE-A-1999-23750" },
+  { key: "ley-notariado-1862", pattern: "notariado", known: "BOE-A-1862-4073" },
+  // TEXT_MISSING residuales detectados el 2026-11-24 (23 refs)
+  { key: "ley-5-2019-lci", pattern: "credito inmobiliario", known: "BOE-A-2019-3814" },
+  { key: "rdley-5-2023-b", pattern: "5/2023", known: "BOE-A-2023-15135" },
+  { key: "ley-38-1999-loe", pattern: "educacion", known: "BOE-A-1999-21567" },
+  { key: "ley-1-2013", pattern: "1/2013", known: "BOE-A-2014-459" },
+  { key: "lo-1-2009", pattern: "1/2009", known: "BOE-A-2009-2742" },
+  { key: "rdley-7-2019", pattern: "7/2019", known: "BOE-A-2019-3108" },
+  { key: "ley-1-1996-jag", pattern: "asistencia juridica gratuita", known: "BOE-A-1996-750" },
+  { key: "rdley-6-2023", pattern: "6/2023", known: "BOE-A-2023-7053" },
+  { key: "ley-14-2007-biomedica", pattern: "investigacion biomedica", known: "BOE-A-2007-12945" },
+  { key: "ley-4-1986-sanidad", pattern: "sanidad", known: "BOE-A-2012-4375" },
+  { key: "ley-34-2002-lssi", pattern: "34/2002", known: "BOE-A-2002-13758" },
+  { key: "decreto-leg-1-2004-asturias", pattern: "1/2004", known: "BOE-A-2004-10070" },
 ];
 
 interface LawArgs {

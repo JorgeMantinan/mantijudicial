@@ -102,7 +102,43 @@ describe("resolveNorma", () => {
   });
 
   it("devuelve unknown para siglas sin mapa", () => {
-    expect(resolveNorma("LCGC", catalog)).toMatchObject({ boe_id: null, kind: "unknown" });
+    expect(resolveNorma("LOCM", catalog)).toMatchObject({ boe_id: null, kind: "unknown" });
+  });
+
+  it("resuelve por alias añadidos (LCGC, TRLHL, RCSCVM)", () => {
+    expect(resolveNorma("LCGC", catalog).boe_id).toBe("BOE-A-1998-8789");
+    expect(resolveNorma("LCGC (Ley 7/1998)", catalog).boe_id).toBe("BOE-A-1998-8789");
+    expect(resolveNorma("TRLHL (RD Legislativo 2/2004)", catalog).boe_id).toBe("BOE-A-2004-4214");
+    expect(resolveNorma("LRCSCVM (TRLRCSCVM, RDLeg 8/2004)", catalog).boe_id).toBe("BOE-A-2004-18911");
+  });
+
+  it("resuelve órdenes con clave prefijada por sufijo (EHA/2899/2011)", () => {
+    const mapa = new Map([
+      [
+        "EHA/2899/2011",
+        [
+          {
+            identificador: "BOE-A-2011-17015",
+            titulo:
+              "Orden EHA/2899/2011, de 28 de octubre, de transparencia y protección del cliente de servicios bancarios",
+            ambito: "1",
+            vigencia_agotada: "N",
+          },
+        ],
+      ],
+    ]);
+    expect(resolveNorma("Orden EHA/2899/2011", mapa)).toMatchObject({
+      boe_id: "BOE-A-2011-17015",
+      kind: "numero_oficial",
+    });
+  });
+
+  it("marca como no-BOE los reglamentos europeos con paréntesis", () => {
+    expect(resolveNorma("Reglamento (CE) 864/2007 (Roma II)", catalog)).toMatchObject({
+      boe_id: null,
+      kind: "non_boe",
+    });
+    expect(resolveNorma("MiFID", catalog)).toMatchObject({ boe_id: null, kind: "non_boe" });
   });
 
   it("no confunde Reglamento Hipotecario con normativa europea", () => {

@@ -72,6 +72,15 @@ const SIGLAS: Record<string, string> = {
   "real decreto legislativo 1/2007": "BOE-A-2007-20555",
   "ley de arbitraje": "BOE-A-2003-23646",
   "jurisdiccion voluntaria": "BOE-A-2015-7391",
+  trlhl: "BOE-A-2004-4214",
+  trlrcscvm: "BOE-A-2004-18911",
+  lrcscvm: "BOE-A-2004-18911",
+  rsorcscvm: "BOE-A-2008-14915",
+  lcgc: "BOE-A-1998-8789",
+  lopd: "BOE-A-1999-23750",
+  "ley del notariado": "BOE-A-1862-4073",
+  "ley organica del notariado de1862": "BOE-A-1862-4073",
+  "l a u": "BOE-A-1994-26003",
 };
 
 const NON_BOE_EXAMPLES = [
@@ -110,7 +119,10 @@ export function normalizeSigla(norma: string): string {
 
 export function looksNonBoe(norma: string): boolean {
   const normalized = normalizeSigla(norma);
-  return NON_BOE_EXAMPLES.some((word) => normalized.includes(word));
+  if (NON_BOE_EXAMPLES.some((word) => normalized.includes(word))) return true;
+  // Formas europeas cuyo paréntesis se pierde al normalizar: "Reglamento (CE)",
+  // "MiFID", "Roma II"... El chequeo va sobre el texto crudo.
+  return /reglamento\s*\((?:ce|ue)\b|mifid|roma\s+i{1,2}\b/i.test(norma);
 }
 
 const TYPE_WORDS = new Set([
@@ -192,7 +204,18 @@ export function resolveNorma(
 
   const numero = /(\d{1,4}\/\d{4})/.exec(normalized);
   if (numero?.[1]) {
-    const candidates = numeroOficial.get(numero[1].replace(/\s/g, "")) ?? [];
+    const busca = numero[1].replace(/\s/g, "");
+    let candidates = numeroOficial.get(busca) ?? [];
+    if (candidates.length === 0) {
+      // Claves con prefijo (p. ej. "EHA/2899/2011"): el regex solo extrae
+      // "2899/2011", así que se busca también por sufijo.
+      for (const [key, value] of numeroOficial) {
+        if (key.endsWith(`/${busca}`)) {
+          candidates = value;
+          break;
+        }
+      }
+    }
     const tokens = corroborationTokens(norma);
     let matches = candidates;
     if (tokens.length > 0) {

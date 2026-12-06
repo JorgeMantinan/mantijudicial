@@ -48,6 +48,15 @@ describe("detectSiglasInText", () => {
       "CE",
     );
   });
+
+  it("detecta la TRLHL por sigla y por nombre largo", () => {
+    expect(detectSiglasInText("arts. 61 y 63 del TRLHL")).toContain("TRLHL");
+    expect(
+      detectSiglasInText(
+        "artículo 61 del Real Decreto Legislativo 2/2004, texto refundido de la Ley Reguladora de las Haciendas Locales",
+      ),
+    ).toContain("TRLHL");
+  });
 });
 
 describe("boeIdsInText", () => {

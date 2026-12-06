@@ -101,6 +101,22 @@ export const CHECKABLE_SIGLAS: SiglaEntry[] = [
     names: ["mercado de valores", "ley 24/1988"],
   },
   { sigla: "LH", boe_id: "BOE-A-1946-2453", pattern: /ley hipotecaria/i, names: ["ley hipotecaria"] },
+  { sigla: "LCGC", boe_id: "BOE-A-1998-8789", pattern: /\bLCGC\b/i, names: ["condiciones generales de la contratacion"] },
+  { sigla: "LOPD", boe_id: "BOE-A-1999-23750", pattern: /\bLOPD\b/i, names: ["proteccion de datos de caracter personal"] },
+  {
+    sigla: "RCSCVM",
+    boe_id: "BOE-A-2004-18911",
+    pattern: /\b(?:TRL|L)?RCSCVM\b/i,
+    names: ["trlrcscvm", "lrcscvm", "responsabilidad civil y seguro en la circulacion"],
+  },
+  {
+    sigla: "RSORCSCVM",
+    boe_id: "BOE-A-2008-14915",
+    pattern: /\bRSORCSCVM\b/i,
+    names: ["rsorcscvm", "seguro obligatorio de responsabilidad civil"],
+  },
+  { sigla: "TRLHL", boe_id: "BOE-A-2004-4214", pattern: /\bTRLHL\b|haciendas locales/i, names: ["trlhl", "haciendas locales"] },
+  { sigla: "LNot", boe_id: "BOE-A-1862-4073", pattern: /\bley del notariado\b/i, names: ["ley del notariado"] },
 ];
 
 export function detectSiglasInText(text: string): string[] {
