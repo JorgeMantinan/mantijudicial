@@ -75,7 +75,11 @@ async function moveLegacyStructured(casePath: string): Promise<void> {
     return;
   }
   const legacy = entries.filter(
-    (name) => name.endsWith(".json") && !keep.has(name) && !name.startsWith("compare_"),
+    (name) =>
+      name.endsWith(".json") &&
+      !keep.has(name) &&
+      !name.startsWith("compare_") &&
+      !name.startsWith("escrito_"),
   );
   if (legacy.length === 0) return;
   const legacyDir = path.join(structuredDir, "legacy_v1");

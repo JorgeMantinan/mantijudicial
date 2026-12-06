@@ -1251,7 +1251,7 @@ export default async function CaseDetailPage({
           <dt>Tokens totales</dt>
           <dd>{review.tokens?.total ?? "—"}</dd>
           <dt>Coste</dt>
-          <dd>{review.cost !== undefined ? `$${review.cost.toFixed(4)}` : "—"}</dd>
+          <dd>{typeof review.cost === "number" ? `$${review.cost.toFixed(4)}` : "—"}</dd>
           <dt>Generado</dt>
           <dd className="mono">{review.generated_at ?? "—"}</dd>
         </dl>
