@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { canCreateCase, canShareResource } from "@pipeline/authorization";
 import { canViewCase, loadIdentity, recursoCaso, contextoVisibilidad } from "@/lib/auth";
-import { getAuditoria, getCase, getClientes, getComparisons, getDoctrinaCitada, getEscrito, getGoldenInfo, getRecomendaciones, getReviewStats, getSentenciasCitadas, getSimilarCases, getVigenciaChecks, getVias, listLaws } from "@/lib/dataset";
+import { getAuditoria, getCase, getClientes, getComparisons, getDoctrinaCitada, getEscrito, getEscritoTipo, getFrasesCandidatas, getGoldenInfo, getRecomendaciones, getReviewStats, getSentenciasCitadas, getSimilarCases, getVigenciaChecks, getVias, listLaws } from "@/lib/dataset";
 import { loadGrantStore } from "@/lib/grants";
 import {
   ARG_OUTCOME,
@@ -46,8 +46,10 @@ type Decision = { instance?: string; court?: string; date?: string; result?: str
 
 export default async function CaseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tipo?: string }>;
 }) {
   const { id } = await params;
   if (!/^case_\d{6}$/.test(id)) notFound();
@@ -55,8 +57,12 @@ export default async function CaseDetailPage({
   if (!canViewCase(actor, id, orgId, grants)) redirect("/cases");
   const detail = await getCase(id);
   if (!detail) notFound();
+  const tipoParam = ((await searchParams).tipo ?? "").toUpperCase();
+  const tipoActivo = ["RECURSO_CASACION", "ALEGACIONES", "OPOSICION"].includes(tipoParam)
+    ? tipoParam
+    : "RECURSO_CASACION";
 
-  const [laws, similar, vias, comparisons, identity, grantStore, golden, sentencias, vigencias, escrito, reviewStats, actividadCaso, doctrina, clientes] =
+  const [laws, similar, vias, comparisons, identity, grantStore, golden, sentencias, vigencias, escritoRecurso, reviewStats, actividadCaso, doctrina, clientes] =
     await Promise.all([
       listLaws(),
       getSimilarCases(id, 5, permitido),
@@ -79,6 +85,17 @@ export default async function CaseDetailPage({
     similar.map((item) => item.id),
     permitido,
   );
+  const [escritoAleg, escritoOpos, frasesCandidatas] = await Promise.all([
+    getEscritoTipo(id, "ALEGACIONES"),
+    getEscritoTipo(id, "OPOSICION"),
+    getFrasesCandidatas(id),
+  ]);
+  const escrito =
+    tipoActivo === "ALEGACIONES"
+      ? escritoAleg ?? escritoRecurso
+      : tipoActivo === "OPOSICION"
+        ? escritoOpos ?? escritoRecurso
+        : escritoRecurso;
   // El "siguiente" de la revisión apunta al primer pendiente VISIBLE: sin
   // filtrar, el atajo N y el botón "Siguiente" llevaban a casos de otro despacho.
   const nextPendiente =
@@ -920,6 +937,33 @@ export default async function CaseDetailPage({
         />
       </details>
 
+      {frasesCandidatas.length > 0 && (
+        <div className="section" id="frases">
+          <h2>Frases candidatas para este caso</h2>
+          <p className="small muted">
+            Frases verbatim del propio caso con valor de criterio, extraídas para arrancar un caso
+            nuevo. Cada una lleva su tipo, su relevancia, por qué sirve y su fuente.
+          </p>
+          {frasesCandidatas.map((frase, indice) => (
+            <div key={indice} style={{ marginBottom: 10 }}>
+              <p style={{ margin: 0 }}>
+                <span className="badge">{frase.tipo}</span>{" "}
+                <span className={`badge${frase.relevancia === "ALTA" ? " ok" : ""}`}>
+                  {frase.relevancia}
+                </span>
+              </p>
+              <p style={{ margin: "4px 0" }}>«{frase.texto}»</p>
+              <p className="small muted" style={{ margin: 0 }}>
+                {frase.por_que}
+                {frase.fuente?.archivo
+                  ? ` · Fuente: ${frase.fuente.archivo}${frase.fuente.localizador ? ` (${frase.fuente.localizador})` : ""}`
+                  : ""}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
       {escrito && escrito.report.cuerpo.length > 0 && (
         <div className="section">
           <h2>Borrador de escrito (IA)</h2>
@@ -927,6 +971,34 @@ export default async function CaseDetailPage({
             Generado por IA a partir de este caso y de las normas verificadas del BOE. Es un punto de
             partida, no un escrito presentado: debe revisarlo un letrado antes de usarlo.
           </div>
+
+          <p className="small">
+            Tipo:{" "}
+            {escritoRecurso && (
+              <Link
+                href={`/cases/${id}`}
+                className={tipoActivo === "RECURSO_CASACION" ? "badge ok" : "badge"}
+              >
+                {label(ESCRITO_TIPO, "RECURSO_CASACION")}
+              </Link>
+            )}{" "}
+            {escritoAleg && (
+              <Link
+                href={`/cases/${id}?tipo=alegaciones`}
+                className={tipoActivo === "ALEGACIONES" ? "badge ok" : "badge"}
+              >
+                {label(ESCRITO_TIPO, "ALEGACIONES")}
+              </Link>
+            )}{" "}
+            {escritoOpos && (
+              <Link
+                href={`/cases/${id}?tipo=oposicion`}
+                className={tipoActivo === "OPOSICION" ? "badge ok" : "badge"}
+              >
+                {label(ESCRITO_TIPO, "OPOSICION")}
+              </Link>
+            )}
+          </p>
 
           <p>
             <strong>{label(ESCRITO_TIPO, escrito.report.tipo)}</strong> · {escrito.report.asunto}
@@ -1249,9 +1321,9 @@ export default async function CaseDetailPage({
           <dt>Versión de prompt</dt>
           <dd className="mono">{review.prompt_version ?? "—"}</dd>
           <dt>Tokens totales</dt>
-          <dd>{review.tokens?.total ?? "—"}</dd>
+          <dd>{review.tokens?.total ?? "no reportado (suscripción)"}</dd>
           <dt>Coste</dt>
-          <dd>{typeof review.cost === "number" ? `$${review.cost.toFixed(4)}` : "—"}</dd>
+          <dd>{typeof review.cost === "number" ? `$${review.cost.toFixed(4)}` : "no reportado (suscripción)"}</dd>
           <dt>Generado</dt>
           <dd className="mono">{review.generated_at ?? "—"}</dd>
         </dl>

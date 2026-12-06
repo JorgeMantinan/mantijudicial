@@ -85,6 +85,8 @@ try {
     "/temas/costas"                                 = "argumentos"
     "/temas/comparar?a=costas&b=congruencia"        = "Comparar dos temas"
     "/cases/case_000034"                            = "alcance temporal"
+    "/cases/case_000034?tipo=alegaciones"           = "tipo=alegaciones"
+    "/cases/case_000034#frases"                     = "Frases candidatas"
     "/cases/case_000034/print"                      = "Resumen"
     "/cases/case_000034/dossier"                    = "Dossier del asunto"
     "/cases/case_000034/compare/case_000037"        = "Informe comparativo"

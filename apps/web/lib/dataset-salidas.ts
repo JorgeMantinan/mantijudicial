@@ -97,6 +97,34 @@ export async function getEscrito(caseId: string): Promise<EscritoFile | null> {
   return readJson<EscritoFile>(path.join(repoRoot(), "cases", caseId, "structured", "escrito.json"));
 }
 
+export interface FraseCandidata {
+  texto: string;
+  tipo?: string;
+  relevancia?: string;
+  por_que?: string;
+  fuente?: { archivo?: string; localizador?: string };
+}
+
+/** Escrito de un tipo concreto: RECURSO_CASACION vive en escrito.json; el
+ * resto en escrito_<tipo>.json (pipeline/15_escrito.ts). */
+export async function getEscritoTipo(
+  caseId: string,
+  tipo: string,
+): Promise<EscritoFile | null> {
+  if (!/^case_\d{6}$/.test(caseId)) return null;
+  const nombre = tipo === "RECURSO_CASACION" ? "escrito.json" : `escrito_${tipo.toLowerCase()}.json`;
+  return readJson<EscritoFile>(path.join(repoRoot(), "cases", caseId, "structured", nombre));
+}
+
+/** Frases candidatas del sprint (structured/frases_candidatas.json). */
+export async function getFrasesCandidatas(caseId: string): Promise<FraseCandidata[]> {
+  if (!/^case_\d{6}$/.test(caseId)) return [];
+  const data = await readJson<{ frases?: FraseCandidata[] }>(
+    path.join(repoRoot(), "cases", caseId, "structured", "frases_candidatas.json"),
+  );
+  return data?.frases ?? [];
+}
+
 export interface Comparison {
   otro_caso: string;
   generated_at?: string;
