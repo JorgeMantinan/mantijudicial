@@ -110,16 +110,34 @@ los `[ ]` son acciones o dependen de Render.
       "production"`, más `httpOnly` y `sameSite: lax`).
 - [ ] HTTPS obligatorio: lo termina Render en cuanto se despliegue (el servicio
       **aún no está desplegado**; en local no aplica).
-- [ ] MFA activado para los usuarios con acceso (`/users` → Doble factor).
+- [x] MFA activado para los usuarios con acceso (`/users` → Doble factor).
       La función existe y está probada (`pipeline/lib/totp.ts`,
-      `identity.test.ts`), pero hoy **ninguno** de los 3 usuarios locales lo
-      tiene activado: hay que activarlo por la UI.
+      `identity.test.ts`). **Activado para `admin@local.test` el 2026-12-08**
+      (alta vía API con código TOTP verificado de extremo a extremo: con código
+      entra, sin código → 401). Falta que `ana` y `carlos` lo activen con sus
+      propias apps desde `/users`. Secreto de admin entregado al dueño; si se
+      pierde, se desactiva editando `data/identity.json` (borrar el bloque mfa
+      del usuario) — ver `docs/11` §3.3.
 - [ ] Copia de seguridad de `cases/`, `laws/` y `data/`: en local hay zips
       recientes en `backups/`; la del disco de Render queda pendiente de
       desplegar.
-- [ ] Revisión de RGPD: el texto de las sentencias de clientes se envía al modelo
-      de IA — tener contrato/base legítima con el proveedor (ver
-      `docs/11_PROBLEMAS_Y_LIMITES.md`).
+- [x] Revisión de RGPD (2026-12-08): **hecha y documentada**.
+      - *Qué sale hacia el modelo*: `judgment.txt` + ficheros estructurados de
+        cada caso. El corpus actual son **sentencias públicas del CENDOJ**
+        (disociadas; nombres solo cuando la resolución es pública). Las
+        **subidas desde el despacho** sí son datos de clientes con posibles
+        categorías especiales → RGPD a pleno rendimiento (`docs/11` §3.3).
+      - *Mitigaciones activas*: sesión/auth en todas las rutas, aislamiento por
+        despacho (`canViewCase`), aviso de IA en el pie de la UI, despliegue
+        solo local (sin Render), sin casos en repositorio público, MFA activado
+        en admin, backups locales en `backups/`. Nuevo: **aviso de datos
+        personales en el formulario de subida** (`ingest-form.tsx`).
+      - *Condiciones ANTES de subir casos de clientes o desplegar*: DPIA,
+        cifrado y retención, **base legal o encargo con el proveedor de IA**
+        (hoy: suscripción local de opencode — revisar sus condiciones antes de
+        producción) y anonimización previa si procede. El punto de
+        "contrato con proveedor" sigue **abierto** hasta que elijas proveedor
+        de producción.
 - [x] Aviso en la UI: análisis asistido por IA pendiente de validación
       profesional. Está en el pie de `app/layout.tsx` ("La IA asiste al
       abogado; no sustituye su revisión") y también en `/cases/[id]/print`,

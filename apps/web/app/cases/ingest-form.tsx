@@ -128,6 +128,13 @@ export function IngestForm() {
         Puedes elegir varios PDF a la vez: se suben y analizan uno a uno (cada uno tarda unos
         minutos por el paso de IA).
       </p>
+      <p className="small muted" style={{ marginTop: 6 }}>
+        <strong>Aviso de datos personales:</strong> los PDF pueden contener datos de
+        clientes (posiblemente categorías especiales de salud o familia). Se procesan
+        en local y su texto se envía al modelo de IA para el análisis: súbelos solo
+        con base legal suficiente. Antes de desplegar o usar un proveedor externo,
+        revisa RGPD/LOPDGDD en <code>docs/11</code> §3.3 (DPIA, encargo, anonimización).
+      </p>
 
       {error && (
         <p className="small" style={{ color: "var(--red)" }}>

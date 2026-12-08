@@ -59,9 +59,21 @@ $html = Join-Path $env:TEMP "smoke.html"
 $csv = Join-Path $env:TEMP "smoke.csv"
 Remove-Item $jarA, $jarC, $html, $csv -ErrorAction SilentlyContinue
 
+# MFA del admin: si está activado en data/identity.json, la entrada necesita un
+# código TOTP fresco (misma librería que la app, vía scripts/totp-code.mjs).
+$codigo = ""
 try {
-  $login = curl.exe -s -c $jarA -X POST "$base/api/auth/login" -H "Content-Type: application/json" `
-    -d '{\"email\":\"admin@local.test\",\"password\":\"mantijudicial\"}'
+  $identidad = Get-Content (Join-Path $root "data\identity.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+  $adminMfa = $identidad.users | Where-Object { $_.email -eq "admin@local.test" -and $_.mfa_enabled -and $_.mfa_secret } | Select-Object -First 1
+  if ($adminMfa) {
+    $codigo = (node (Join-Path $root "node_modules\tsx\dist\cli.mjs") (Join-Path $root "scripts\totp-code.mjs") $adminMfa.mfa_secret | Select-Object -Last 1).Trim()
+  }
+} catch { $codigo = "" }
+
+try {
+  $bodyLogin = '{\"email\":\"admin@local.test\",\"password\":\"mantijudicial\"}'
+  if ($codigo) { $bodyLogin = '{\"email\":\"admin@local.test\",\"password\":\"mantijudicial\",\"code\":\"' + $codigo + '\"}' }
+  $login = curl.exe -s -c $jarA -X POST "$base/api/auth/login" -H "Content-Type: application/json" -d $bodyLogin
   Check "login admin" ($login -match '"ok":true')
 
   # NB: los textos esperados son los del corpus actual (p. ej.
