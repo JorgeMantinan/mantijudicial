@@ -4,6 +4,11 @@ const nextConfig = {
   // sin la burbuja de Next.js abajo a la izquierda en desarrollo
   devIndicators: false,
   outputFileTracingRoot: process.cwd() + "/../..",
+  // Upgrade de seguridad Next 16.4.3 → 16.5.1: marca el agente que hizo el
+  // upgrade (requerida por next upgrade --agent=security).
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     const seguridad = [
       { key: "X-Frame-Options", value: "DENY" },
