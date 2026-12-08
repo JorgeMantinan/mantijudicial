@@ -111,9 +111,10 @@ try {
 
   curl.exe -s -b $jarA "$base/api/export/casos" -o $csv
   $filas = (Get-Content $csv -Encoding UTF8)
-  # NB: el umbral 81 (= 80 casos del corpus + cabecera) es del corpus actual,
-  # no un número universal: sube si entran casos y baja si se archivan.
-  Check ("csv casos (" + ($filas.Count - 1) + " filas)") ($filas.Count -ge 81)
+  # NB: el umbral 80 (= 79 casos visibles + cabecera) es del corpus actual,
+  # no un número universal: sube si entran casos y baja si se archivan
+  # (case_000056 archivado el 2026-12-08: duplicado de case_000007).
+  Check ("csv casos (" + ($filas.Count - 1) + " filas)") ($filas.Count -ge 80)
 
   curl.exe -s -b $jarA "$base/api/export/informe?desde=2026-01-01&hasta=2026-12-31" -o $csv
   $filas = (Get-Content $csv -Encoding UTF8)
