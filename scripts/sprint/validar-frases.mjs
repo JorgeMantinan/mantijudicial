@@ -57,9 +57,12 @@ for (const n of Array.from({ length: 80 }, (_, i) => String(i + 1).padStart(4, "
       const srcPath = [path.join(base, "structured", f.fuente.archivo), path.join(base, "extracted", f.fuente.archivo), path.join(base, f.fuente.archivo)].find((c) => fs.existsSync(c));
       if (!srcPath) warnings.push(`${dir}#${i}: fuente no encontrada: ${f.fuente.archivo}`);
       else {
-        const src = limpiar(fs.readFileSync(srcPath, "utf8"));
-        const t = limpiar(f.texto);
+        const src = limpiar(fs.readFileSync(srcPath, "utf8")).toLowerCase();
+        const t = limpiar(f.texto).toLowerCase();
         const trozos = t.split(/\s*(?:…|\.\.\.)\s*/).filter((x) => x.length > 15);
+        // Insensible a mayúsculas: al re-enriquecer, el modelo puede cambiar la
+        // capitalización inicial de un holding («Cuando…» → «cuando…») sin
+        // alterar el texto.
         const falta = (trozos.length > 0 ? trozos : [t]).find((x) => !src.includes(x) && !src.includes(sinPuntuacionFinal(x)));
         if (falta) warnings.push(`${dir}#${i}: no verbatim → "${falta.slice(0, 70)}…"`);
       }
