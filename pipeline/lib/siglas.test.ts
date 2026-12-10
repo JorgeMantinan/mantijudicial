@@ -33,6 +33,19 @@ describe("detectSiglasInText", () => {
     ).toContain("LGDCU");
   });
 
+  it("detecta la denominación larga de la LGDCU sin referencia de artículo", () => {
+    // case_000039: el PDF la escribe siempre larga (aquí con el «Lev» del OCR)
+    // y jamás la abrevia, así que el nombre completo vale por sí solo.
+    expect(
+      detectSiglasInText("si aplicamos la Lev General para la Defensa de los Consumidores y Usuarios"),
+    ).toContain("LGDCU");
+    expect(
+      detectSiglasInText("al amparo de la Ley General para la Defensa de los Consumidores y Usuarios"),
+    ).toContain("LGDCU");
+    // Mención genérica de la defensa del consumidor: no es cita de la norma.
+    expect(detectSiglasInText("la defensa del consumidor en general")).not.toContain("LGDCU");
+  });
+
   it("no confunde los sufijos europeos ni las palabras en minúscula con la CE", () => {
     expect(
       detectSiglasInText("Se aplica el Reglamento (CE) n.º 593/2008 del Parlamento Europeo."),
@@ -89,6 +102,16 @@ describe("siglaOfNorma", () => {
     expect(siglaOfNorma("Código Civil")).toBe("CC");
     expect(siglaOfNorma("Ley de Enjuiciamiento Civil")).toBe("LEC");
     expect(siglaOfNorma("  cc  ")).toBe("CC");
+  });
+
+  it("reconoce el texto refundido de la LGDCU con y sin paréntesis", () => {
+    // El corpus cita la norma como «TRLGDCU» (y a veces «TRLGDCU (RDL 1/2007)»):
+    // sin esto la cita quedaba sin comprobar y aparecía como «solo en el PDF».
+    expect(siglaOfNorma("TRLGDCU")).toBe("LGDCU");
+    expect(siglaOfNorma("TRLGDCU (RDL 1/2007)")).toBe("LGDCU");
+    expect(siglaOfNorma("Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios")).toBe(
+      "LGDCU",
+    );
   });
 
   it("devuelve null para vacío y para normas europeas", () => {

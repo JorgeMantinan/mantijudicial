@@ -6,6 +6,9 @@
  * Siglas comprobables contra el propio PDF. La mención del nombre largo solo
  * cuenta si va precedida de una referencia de artículo: "la Constitución"
  * aparece en la fórmula de todo fallo sin que el caso la cite como norma.
+ * Excepción: la denominación completa de la LGDCU ("Ley General para la
+ * Defensa de los Consumidores y Usuarios") vale por sí sola, porque los
+ * PDFs la escriben siempre larga y casi nunca la abrevian.
  * `names` se usa para normalizar el campo `norma` que devuelve la IA, donde el
  * nombre largo sí es una citación.
  */
@@ -79,8 +82,8 @@ export const CHECKABLE_SIGLAS: SiglaEntry[] = [
     sigla: "LGDCU",
     boe_id: "BOE-A-2007-20555",
     pattern:
-      /(?:\bLGDCU\b|\bTRLGDCU\b|\bTRLCU\b)|ley\s+26\/1984|ley\s+de\s+consumidores\s+y\s+usuarios|arts?\.?\s*(?:[íi]culos?)?\.?\s*\d+[\s\S]{0,60}?consumidores y usuarios/i,
-    names: ["consumidores y usuarios", "ley 26/1984", "trlcu"],
+      /(?:\bLGDCU\b|\bTRLGDCU\b|\bTRLCU\b)|ley\s+26\/1984|ley\s+de\s+consumidores\s+y\s+usuarios|general\s+para\s+la\s+defensa\s+de\s+los\s+consumidores\s+y\s+usuarios|arts?\.?\s*(?:[íi]culos?)?\.?\s*\d+[\s\S]{0,60}?consumidores y usuarios/i,
+    names: ["consumidores y usuarios", "ley 26/1984", "trlcu", "trlgdcu"],
   },
   {
     sigla: "LSC",

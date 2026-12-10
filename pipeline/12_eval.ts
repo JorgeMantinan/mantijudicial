@@ -160,6 +160,7 @@ async function main(): Promise<void> {
   const reviews: Array<{ caseId: string; status: string }> = [];
   const refs: Array<{ caseId: string; ref: Ref }> = [];
   let provenanceOk = 0;
+  let tokensReported = 0;
   let enriched = 0;
 
   const ai = {
@@ -190,9 +191,11 @@ async function main(): Promise<void> {
     if (text) texts.set(caseId, text);
     const review = await section<{
       extraction?: {
+        provider?: string;
         validation?: string;
         model?: string;
         prompt_version?: string;
+        generated_at?: string;
         cost?: number;
         tokens?: { total?: number };
       };
@@ -200,9 +203,19 @@ async function main(): Promise<void> {
     }>(caseId, "review.json");
     if (review?.extraction?.validation === "OK") {
       enriched += 1;
-      if (review.extraction.model && review.extraction.prompt_version && review.extraction.tokens) {
+      // Procedencia = de dónde salió (proveedor, modelo, prompt y fecha).
+      // Los tokens no los publica el proveedor `opencode` (suscripción), así
+      // que se llevan a una métrica aparte para no marcar como incompleto lo
+      // que sí está trazado.
+      if (
+        review.extraction.provider &&
+        review.extraction.model &&
+        review.extraction.prompt_version &&
+        review.extraction.generated_at
+      ) {
         provenanceOk += 1;
       }
+      if (review.extraction.tokens) tokensReported += 1;
       const cost = review.extraction.cost ?? 0;
       const tokens = review.extraction.tokens?.total ?? 0;
       ai.enrichCases += 1;
@@ -361,6 +374,7 @@ async function main(): Promise<void> {
       with_extraction: texts.size,
       enriched,
       provenance_complete: provenanceOk,
+      tokens_reported: tokensReported,
       reviewed: reviews.filter((item) => item.status !== "UNREVIEWED").length,
     },
     ia: {
@@ -429,7 +443,10 @@ async function main(): Promise<void> {
 
   process.stdout.write("\n== EVALUACIÓN DEL CORPUS ==\n");
   process.stdout.write(`Casos: ${report.corpus.cases} · con texto: ${report.corpus.with_extraction} · enriquecidos: ${enriched}\n`);
-  process.stdout.write(`Procedencia completa (modelo+prompt+tokens): ${provenanceOk}/${enriched}\n`);
+  process.stdout.write(
+    `Procedencia completa (proveedor+modelo+prompt+fecha): ${provenanceOk}/${enriched}` +
+      ` · con tokens reportados: ${tokensReported}/${enriched}\n`,
+  );
   process.stdout.write(`Revisados a mano: ${report.corpus.reviewed}\n`);
   process.stdout.write("\nCoste de IA reportado por opencode (solo enriquecimiento y vías):\n");
   process.stdout.write(
