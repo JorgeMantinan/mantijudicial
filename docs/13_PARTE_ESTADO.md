@@ -3,25 +3,42 @@
 Para **arrancar una sesión nueva barata**: léete esto + `AGENTS.md` y sigue con
 la lista de pendientes. No hace falta releer el historial.
 
-## Sprint de frases candidatas — CERRADO (2026-11-21)
+## Sprint de frases candidatas — CERRADO (2026-11-21) · ampliado (2026-12-10)
 
-- **Frases**: 80/80 casos con `structured/frases_candidatas.json` → **592
-  frases** verbatim (463 ALTA, 129 MEDIA; 315 CRITERIO, 158 DOCTRINA, 105
+- **Frases**: 80/80 casos con `structured/frases_candidatas.json` → **607
+  frases** verbatim (474 ALTA, 133 MEDIA; 324 CRITERIO, 158 DOCTRINA, 111
   RAZONAMIENTO, 14 DECISION), rubric `frases-v1`, proveedor `opencode`,
-  **coste 0** (ventana de 4 días autorizada: 2026-11-20/21).
-- **Entregable para letrados**: `docs/sprint/INFORME_FRASES.md` — frases
-  agrupadas por outcome (ESTIMED / PARTIALLY_ESTIMATED / DISMISSED) con
-  `por_que` y fuente; punto de partida para afrontar casos nuevos.
+  **coste 0** (ventana autorizada: 2026-11-20/21; ampliación del dueño
+  2026-12-10).
+- **Ampliación 2026-12-10 (L17)**: re-análisis de los 4 casos con menos
+  candidatas (`case_000021`, `case_000022`, `case_000024`, `case_000054`)
+  → **+15 frases (592 → 607)**; normalizados los cortes de línea del PDF
+  que quedaron incrustados en el campo `texto` de `case_000022` (8 frases);
+  validador 0 errores y 0 avisos verbatim.
+- **Entregable para letrados**: `docs/sprint/INFORME_FRASES.md` —
+  regenerado el 2026-12-10 desde los JSON y agrupado por **outcome real**
+  (antes todo salía como `SIN_OUTCOME`): DISMISSED 314 · ESTIMED 254 ·
+  PARTIALLY_ESTIMATED 39, con rama y `fuente` por frase.
+- **Evaluación (2026-12-10, commit `7d0e90f`)**: la denominación larga de
+  la LGDCU y `TRLGDCU` cuentan ya como cita comprobable → siglas
+  **973/974 → 987/987 (100 %)**, sin ausentes y sin «solo en el PDF»;
+  procedencia por proveedor+modelo+prompt+fecha **80/80** (con tokens
+  reportados 1/80: el proveedor `opencode` no los publica). Golden 355/355
+  y cruce 79/79 intactos.
 - **Golden set**: 78/79 confirmadas (20 verificadas en profundidad el
   2026-11-20 con cita del dispositivo); `case_000032` sin confirmar (la
   casación no se resolvió). `docs/sprint/GOLDEN_SET.md`.
-- **Validación**: script propio → 0 errores de esquema, 0 avisos de
-  verbatim (19 falsos positivos por andamiaje del extractor resueltos;
-  3 correcciones reales: 000003, 000010, 000061). `pnpm patterns`
-  refrescado (`cases/patterns.json`, 79 casos).
-- **Política de coste vigente**: FIN de la ventana de sprint → vuelve la
-  regla del 2026-09-30: **NO gastar IA de pago salvo que el dueño la lance**.
-  `case_000056` sigue excluido (extracción corrupta; NO reintentar).
+- **Validación**: script propio (`scripts/sprint/validar-frases.mjs`) →
+  0 errores de esquema, 0 avisos de verbatim sobre **607 frases** (19 falsos
+  positivos por andamiaje del extractor resueltos; 3 correcciones reales:
+  000003, 000010, 000061). `pnpm patterns` refrescado (`cases/patterns.json`,
+  79 casos).
+- **Política de coste vigente**: la ventana de sprint terminó → raza la
+  regla del 2026-09-30: **NO gastar IA de pago (con `AI_API_KEY`) salvo que
+  el dueño la lance**. Con `AI_API_KEY` vacía todo va por el proveedor
+  `opencode` (suscripción, coste  0), que es lo que usó el re-análisis del
+  2026-12-10. `case_000056` **archivado** el 2026-12-09 (duplicado de
+  `case_000007`): NO reintentar.
 - Trazas: `docs/sprint/DIARIO.md`, `docs/sprint/PROGRESO.md`, backups
   `cases/golden.json.bak-2026-11-20` + 20 `review.json.bak-*`, tag
   `sprint-frases-20261121`.
@@ -74,7 +91,7 @@ la lista de pendientes. No hace falta releer el historial.
 ## Estado del proyecto
 
 - Todo verde: `pnpm typecheck` (solo `pipeline/`), `pnpm --dir apps/web exec
-  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (324 tests),
+  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (340 tests),
   `pnpm --dir apps/web exec next build` y `powershell -File scripts\smoke.ps1`
   (32 comprobaciones: rutas, CSV y aislamiento con carlos).
 - `main` al día en GitHub. Ramas: `main` = solo código · `data` = corpus +
@@ -109,9 +126,10 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
 ## Calidad y deuda técnica (2026-10-07, local, sin despliegue)
 
 - **Tests**: +28 en las 7 libs de `pipeline/lib` que no tenían (`boe_api`,
-  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → 324 en
-  total. Ninguna se omitió: `boe_api` se prueba con `fetch` falso (sin red) y
-  `paths`/`signals` con un corpus temporal vía `MANTIJUDICIAL_ROOT`.
+  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **340**
+  en total (2026-12-10). Ninguna se omitió: `boe_api` se prueba con `fetch`
+  falso (sin red) y `paths`/`signals` con un corpus temporal vía
+  `MANTIJUDICIAL_ROOT`.
 - **Locales sin uso borrados**: 23 marcados por `tsc --noUnusedLocals` (13
   `orgId` de `defaultOrgId()` en rutas de `app/api/*`, comprobados uno a uno:
   la llamada no se usaba en ninguna), más `ArgRow`/`rows` de `/patterns` que
@@ -124,12 +142,14 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
 - **`docs/12` checklist**: marcados los 5 ímites verificables en local (repo
   privado vía `gh`, `data/` fuera de `main` y sin sesiones en la rama `data`,
   cookie `secure` en producción, aviso de IA en el pie de `layout.tsx` y BOE
-  "meramente informativo"). Siguen abiertos: MFA (0 de 3 usuarios locales con
-  MFA activo), HTTPS/backup de Render (sin desplegar) y RGPD.
+  "meramente informativo"). Siguen abiertos: HTTPS/backup de Render (sin
+  desplegar) y RGPD. MFA: **activado y verificado** el 2026-12-09 (los
+  usuarios demo aún no lo tienen).
 
 ## Pendientes / ideas no hechas
 
-- [ ] MFA del administrador apagado (aviso en `/users`; activarlo cuando quieras).
+- [x] MFA del administrador: **activado y verificado** el 2026-12-09
+  (login extremo a extremo con TOTP en el smoke; guía en `/users`).
 - [ ] Supabase (identidad SQL) y embeddings: sin cupo/proveedor → ver `docs/11`.
 - [ ] Despliegue en Render cuando decidas pagar el plan con disco (`docs/12`).
 - [ ] Ideas descartadas por ahora: export DOCX (requiere dependencias), split
