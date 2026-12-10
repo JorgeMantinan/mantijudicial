@@ -10,16 +10,37 @@ import {
   listCases,
 } from "@/lib/dataset";
 import { OUTCOME, REVIEW, label } from "@/lib/labels";
+import { candidatosParam, descifrarParam } from "@/lib/ruta";
 import { OutcomeBadge } from "@/lib/ui";
+import { SortTh } from "@/lib/sort-th";
 import { cortar } from "@/lib/texto";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClientePage({ params }: { params: Promise<{ nombre: string }> }) {
-  const { nombre } = await params;
+export default async function ClientePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ nombre: string }>;
+  searchParams: Promise<{ sort?: string; dir?: string }>;
+}) {
+  const { nombre: nombreParam } = await params;
+  const sp = await searchParams;
+  const sortKey = sp.sort ?? "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
   const { actor, orgId, grants } = await contextoVisibilidad();
 
   const [clientes, todos] = await Promise.all([getClientes(), listCases()]);
+  // El segmento de ruta llega percent-encoded («Cliente%20de%20prueba»): se
+  // usa la forma que existe en el mapa, o en su defecto la descifrada, para
+  // que un cliente con espacios o acentos abra su ficha.
+  const nombre =
+    candidatosParam(nombreParam).find((candidato) =>
+      Object.values(clientes).includes(candidato),
+    ) ?? descifrarParam(nombreParam);
+  const pathCliente = `/clientes/${encodeURIComponent(nombre)}`;
   const casos = todos.filter(
     (caso) => clientes[caso.id] === nombre && canViewCase(actor, caso.id, orgId, grants),
   );
@@ -43,6 +64,14 @@ export default async function ClientePage({ params }: { params: Promise<{ nombre
 
   const revisados = casos.filter((caso) => caso.reviewStatus !== "UNREVIEWED").length;
   const pendientes = casos.length - revisados;
+  // Sin orden elegido se mantiene el de siempre: lo más reciente primero.
+  const casosOrden = [...casos].sort((a, b) => {
+    if (sortKey === "cli-fecha") return cmpTexto(a.generatedAt, b.generatedAt);
+    if (sortKey === "cli-asunto") return cmpTexto(a.headline, b.headline);
+    if (sortKey === "cli-resultado") return cmpTexto(label(OUTCOME, a.outcome), label(OUTCOME, b.outcome));
+    if (sortKey === "cli-revision") return cmpTexto(label(REVIEW, a.reviewStatus), label(REVIEW, b.reviewStatus));
+    return a.generatedAt < b.generatedAt ? 1 : -1;
+  });
   const distribucion: Record<string, number> = {};
   for (const caso of casos) distribucion[caso.outcome] = (distribucion[caso.outcome] ?? 0) + 1;
   const ultimo = casos
@@ -91,16 +120,35 @@ export default async function ClientePage({ params }: { params: Promise<{ nombre
         <table>
           <thead>
             <tr>
-              <th style={{ width: 120 }}>Analizado</th>
-              <th>Asunto</th>
-              <th style={{ width: 150 }}>Resultado</th>
-              <th style={{ width: 140 }}>Revisión</th>
+              <SortTh
+                path={pathCliente}
+                sortKey="cli-fecha"
+                current={sortKey}
+                dir={dir}
+                label="Analizado"
+                style={{ width: 120 }}
+              />
+              <SortTh path={pathCliente} sortKey="cli-asunto" current={sortKey} dir={dir} label="Asunto" />
+              <SortTh
+                path={pathCliente}
+                sortKey="cli-resultado"
+                current={sortKey}
+                dir={dir}
+                label="Resultado"
+                style={{ width: 150 }}
+              />
+              <SortTh
+                path={pathCliente}
+                sortKey="cli-revision"
+                current={sortKey}
+                dir={dir}
+                label="Revisión"
+                style={{ width: 140 }}
+              />
             </tr>
           </thead>
           <tbody>
-            {[...casos]
-              .sort((a, b) => (a.generatedAt < b.generatedAt ? 1 : -1))
-              .map((caso) => (
+            {casosOrden.map((caso) => (
                 <tr key={caso.id}>
                   <td className="mono small">{caso.generatedAt.slice(0, 10) || "—"}</td>
                   <td className="small">

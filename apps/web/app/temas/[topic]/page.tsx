@@ -4,8 +4,10 @@ import { PrintButton } from "@/components/print-button";
 import { CopyButton } from "@/components/copy-button";
 import { canViewCase, contextoVisibilidad } from "@/lib/auth";
 import { filtrarFrasesDelTema, getGruposFrases, getTema } from "@/lib/dataset";
+import { candidatosParam, descifrarParam } from "@/lib/ruta";
 import { ARG_OUTCOME, ARG_TYPE, BRANCH, OUTCOME, label } from "@/lib/labels";
 import { OutcomeBadge } from "@/lib/ui";
+import { SortTh } from "@/lib/sort-th";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +18,20 @@ export default async function TemaPage({
   params: Promise<{ topic: string }>;
   searchParams: Promise<{ sort?: string; dir?: string; branch?: string; outcome?: string }>;
 }) {
-  const { topic } = await params;
+  const { topic: topicParam } = await params;
   const sp = await searchParams;
+  // El segmento de ruta llega percent-encoded («actos%20propios»): se prueban
+  // las dos formas para que un tema con espacios o acentos abra su ficha.
+  const candidatos = candidatosParam(topicParam);
+  const topic = descifrarParam(topicParam);
   const { actor, orgId, grants } = await contextoVisibilidad();
-  const ficha = await getTema(topic, (caseId) => canViewCase(actor, caseId, orgId, grants), {
-    branch: sp.branch,
-    outcome: sp.outcome,
-  });
+  const permiso = (caseId: string) => canViewCase(actor, caseId, orgId, grants);
+  const filtros = { branch: sp.branch, outcome: sp.outcome };
+  let ficha: Awaited<ReturnType<typeof getTema>> = null;
+  for (const candidato of candidatos) {
+    ficha = await getTema(candidato, permiso, filtros);
+    if (ficha) break;
+  }
   if (!ficha) {
     if (sp.branch || sp.outcome) {
       return (
@@ -42,6 +51,14 @@ export default async function TemaPage({
 
   const sort = ["fecha", "caso", "resultado"].includes(sp.sort ?? "") ? (sp.sort as string) : "fecha";
   const dir = sp.dir === "desc" ? "desc" : "asc";
+  // Claves de las otras dos tablas (argumentos y leyes): conviven con las de
+  // la tabla de casos en el mismo `?sort=`, pero cada una se ordena con las
+  // suyas y la de casos cae a «fecha» al no reconocer la clave.
+  const sortKey = sp.sort ?? "";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
+  const baseOrden = { branch: sp.branch, outcome: sp.outcome };
   const entradas = [...ficha.tema.entries].sort((a, b) => {
     let cmp = 0;
     if (sort === "caso") cmp = a.caseId.localeCompare(b.caseId);
@@ -50,14 +67,22 @@ export default async function TemaPage({
     return dir === "asc" ? cmp : -cmp;
   });
   const { tema, argumentos, leyes } = ficha;
-  const conOrden = (campo: string): string => {
-    const p = new URLSearchParams();
-    p.set("sort", campo);
-    p.set("dir", dir === "asc" && sort === campo ? "desc" : "asc");
-    if (sp.branch) p.set("branch", sp.branch);
-    if (sp.outcome) p.set("outcome", sp.outcome);
-    return `/temas/${encodeURIComponent(tema.topic)}?${p.toString()}`;
-  };
+  const pathTema = `/temas/${encodeURIComponent(tema.topic)}`;
+  const argumentosOrden = [...argumentos].sort((a, b) => {
+    if (sortKey === "arg-tipo") return cmpTexto(label(ARG_TYPE, a.tipo), label(ARG_TYPE, b.tipo));
+    if (sortKey === "arg-acept") return cmpNumero(a.aceptados, b.aceptados);
+    if (sortKey === "arg-rech") return cmpNumero(a.rechazados, b.rechazados);
+    if (sortKey === "arg-parc") return cmpNumero(a.parciales, b.parciales);
+    if (sortKey === "arg-sin") return cmpNumero(a.sinAnalizar, b.sinAnalizar);
+    if (sortKey === "arg-total") return cmpNumero(a.total, b.total);
+    return 0;
+  });
+  const leyesOrden = [...leyes].sort((a, b) => {
+    if (sortKey === "ley-norma") return cmpTexto(a.norma, b.norma);
+    if (sortKey === "ley-boe") return cmpTexto(a.boe_id ?? "", b.boe_id ?? "");
+    if (sortKey === "ley-citas") return cmpNumero(a.veces, b.veces);
+    return 0;
+  });
   const frasesTema = filtrarFrasesDelTema(
     await getGruposFrases(),
     new Set(entradas.map((entrada) => entrada.caseId)),
@@ -129,15 +154,32 @@ export default async function TemaPage({
         <table>
           <thead>
             <tr>
-              <th style={{ width: 110 }}>
-                <Link href={conOrden("fecha")}>Fecha</Link>
-              </th>
-              <th>
-                <Link href={conOrden("caso")}>Caso</Link>
-              </th>
-              <th style={{ width: 150 }}>
-                <Link href={conOrden("resultado")}>Resultado</Link>
-              </th>
+              <SortTh
+                path={pathTema}
+                sortKey="fecha"
+                current={sort}
+                dir={dir}
+                label="Fecha"
+                base={baseOrden}
+                style={{ width: 110 }}
+              />
+              <SortTh
+                path={pathTema}
+                sortKey="caso"
+                current={sort}
+                dir={dir}
+                label="Caso"
+                base={baseOrden}
+              />
+              <SortTh
+                path={pathTema}
+                sortKey="resultado"
+                current={sort}
+                dir={dir}
+                label="Resultado"
+                base={baseOrden}
+                style={{ width: 150 }}
+              />
               <th>Frase del tribunal</th>
             </tr>
           </thead>
@@ -181,16 +223,58 @@ export default async function TemaPage({
           <table>
             <thead>
               <tr>
-                <th>Tipo de argumento</th>
-                <th>Aceptados</th>
-                <th>Rechazados</th>
-                <th>Parciales</th>
-                <th>Sin analizar</th>
-                <th>Total</th>
+                <SortTh
+                  path={pathTema}
+                  sortKey="arg-tipo"
+                  current={sortKey}
+                  dir={dir}
+                  label="Tipo de argumento"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="arg-acept"
+                  current={sortKey}
+                  dir={dir}
+                  label="Aceptados"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="arg-rech"
+                  current={sortKey}
+                  dir={dir}
+                  label="Rechazados"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="arg-parc"
+                  current={sortKey}
+                  dir={dir}
+                  label="Parciales"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="arg-sin"
+                  current={sortKey}
+                  dir={dir}
+                  label="Sin analizar"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="arg-total"
+                  current={sortKey}
+                  dir={dir}
+                  label="Total"
+                  base={baseOrden}
+                />
               </tr>
             </thead>
             <tbody>
-              {argumentos.map((argumento) => (
+              {argumentosOrden.map((argumento) => (
                 <tr key={argumento.tipo}>
                   <td className="small">{label(ARG_TYPE, argumento.tipo)}</td>
                   <td>
@@ -221,13 +305,34 @@ export default async function TemaPage({
           <table>
             <thead>
               <tr>
-                <th>Norma</th>
-                <th>BOE</th>
-                <th>Citas</th>
+                <SortTh
+                  path={pathTema}
+                  sortKey="ley-norma"
+                  current={sortKey}
+                  dir={dir}
+                  label="Norma"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="ley-boe"
+                  current={sortKey}
+                  dir={dir}
+                  label="BOE"
+                  base={baseOrden}
+                />
+                <SortTh
+                  path={pathTema}
+                  sortKey="ley-citas"
+                  current={sortKey}
+                  dir={dir}
+                  label="Citas"
+                  base={baseOrden}
+                />
               </tr>
             </thead>
             <tbody>
-              {leyes.map((ley) => (
+              {leyesOrden.map((ley) => (
                 <tr key={`${ley.norma}-${ley.boe_id ?? ""}`}>
                   <td className="small">{ley.norma}</td>
                   <td className="mono small">

@@ -10,6 +10,7 @@ export function SortTh({
   dir,
   label,
   base = {},
+  style,
 }: {
   path: string;
   sortKey: string;
@@ -17,6 +18,7 @@ export function SortTh({
   dir: string;
   label: string;
   base?: Record<string, string | undefined>;
+  style?: React.CSSProperties;
 }) {
   const nextDir = current === sortKey && dir === "asc" ? "desc" : "asc";
   const params = new URLSearchParams();
@@ -27,7 +29,7 @@ export function SortTh({
   params.set("dir", nextDir);
   const arrow = current === sortKey ? (dir === "asc" ? " ▲" : " ▼") : " ⇅";
   return (
-    <th>
+    <th style={style}>
       <Link href={`${path}?${params.toString()}`}>
         {label}
         {arrow}
