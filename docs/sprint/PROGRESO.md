@@ -36,10 +36,10 @@
 | case_000018 | si | enrich-v2.1 | REVIEWED | si | 6 |  |
 | case_000019 | si | enrich-v2.1 | REVIEWED | si | 6 |  |
 | case_000020 | si | enrich-v2.1 | REVIEWED | si | 6 |  |
-| case_000021 | si | enrich-v2.1 | REVIEWED | si | 4 |  |
-| case_000022 | si | enrich-v2.1 | REVIEWED | si | 5 |  |
+| case_000021 | si | enrich-v2.1 | REVIEWED | si | 7 |  |
+| case_000022 | si | enrich-v2.1 | REVIEWED | si | 8 |  |
 | case_000023 | si | enrich-v2.1 | REVIEWED | si | 6 |  |
-| case_000024 | si | enrich-v2.1 | REVIEWED | si | 5 |  |
+| case_000024 | si | enrich-v2.1 | REVIEWED | si | 10 |  |
 | case_000025 | si | enrich-v2.1 | REVIEWED | si | 5 |  |
 | case_000026 | si | enrich-v2.1 | REVIEWED | si | 7 |  |
 | case_000027 | si | enrich-v2.1 | REVIEWED | si | 8 |  |
@@ -69,7 +69,7 @@
 | case_000051 | si | enrich-v2.1 | REVIEWED | si | 7 |  |
 | case_000052 | si | enrich-v2.1 | REVIEWED | si | 8 |  |
 | case_000053 | si | enrich-v2.1 | REVIEWED | si | 6 |  |
-| case_000054 | si | enrich-v2.1 | REVIEWED | si | 4 |  |
+| case_000054 | si | enrich-v2.1 | REVIEWED | si | 8 |  |
 | case_000055 | si | enrich-v2.1 | REVIEWED | si | 5 |  |
 | case_000056 | si | enrich-v2.1 | REVIEWED |  | 6 |  |
 | case_000057 | si | enrich-v2.1 | REVIEWED | si | 6 |  |
