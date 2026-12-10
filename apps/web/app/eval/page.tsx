@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { getCalidadCorpus, getCostesIA, getEvalReport, getSistemaInfo } from "@/lib/dataset";
 import { ultimasMediciones } from "@/lib/timings";
+import { SortTh } from "@/lib/sort-th";
 import { LAW_STATUS, QUOTE, label } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,17 @@ function asDict(value: unknown): Dict {
   return value && typeof value === "object" ? (value as Dict) : {};
 }
 
-export default async function EvalPage() {
+export default async function EvalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string; dir?: string }>;
+}) {
+  const sp = await searchParams;
+  const sortKey = sp.sort ?? "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
   const { actor, orgId, grants } = await contextoVisibilidad();
   // Métricas globales (coste total de IA, calidad y sistema de todo el
   // corpus): solo administración, como /users.
@@ -72,6 +83,19 @@ export default async function EvalPage() {
   const byStatus = asDict(citations.by_status);
   const byQuote = asDict(citations.by_quote_check);
   const costPerCase = asDict(ia.cost_per_case);
+  // Campos validados ordenados por ?sort=…&dir=… (por defecto, el orden del
+  // informe): sirve para ver de un vistazo qué campo tiene más fallos.
+  const camposOrden = Object.entries(byField)
+    .map(([key, value]) => {
+      const row = value as { total: number; passed: number };
+      return { campo: key, total: row.total, passed: row.passed };
+    })
+    .sort((a, b) => {
+      if (sortKey === "cam-campo") return cmpTexto(a.campo, b.campo);
+      if (sortKey === "cam-ok") return cmpNumero(a.passed, b.passed);
+      if (sortKey === "cam-total") return cmpNumero(a.total, b.total);
+      return 0;
+    });
 
   return (
     <article className="print-sheet">
@@ -393,22 +417,19 @@ export default async function EvalPage() {
       <table>
         <thead>
           <tr>
-            <th>Campo</th>
-            <th>Correctos</th>
-            <th>Total</th>
+            <SortTh path="/eval" sortKey="cam-campo" current={sortKey} dir={dir} label="Campo" />
+            <SortTh path="/eval" sortKey="cam-ok" current={sortKey} dir={dir} label="Correctos" />
+            <SortTh path="/eval" sortKey="cam-total" current={sortKey} dir={dir} label="Total" />
           </tr>
         </thead>
         <tbody>
-          {Object.entries(byField).map(([key, value]) => {
-            const row = value as { total: number; passed: number };
-            return (
-              <tr key={key}>
-                <td className="small">{key}</td>
-                <td>{row.passed}</td>
-                <td>{row.total}</td>
-              </tr>
-            );
-          })}
+          {camposOrden.map((row) => (
+            <tr key={row.campo}>
+              <td className="small">{row.campo}</td>
+              <td>{row.passed}</td>
+              <td>{row.total}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
 

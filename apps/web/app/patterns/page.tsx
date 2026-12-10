@@ -3,6 +3,7 @@ import { PrintButton } from "@/components/print-button";
 import { computePatterns, filtrarFrasesDelTema, getContradicciones, getExitoArgumentos, getGruposFrases, getLawUsage, listCases } from "@/lib/dataset";
 import { ARG_TYPE, BRANCH, INSTANCE, OUTCOME, SIDE, label } from "@/lib/labels";
 import { OutcomeBadge } from "@/lib/ui";
+import { SortTh } from "@/lib/sort-th";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,17 @@ function dist(counts: Record<string, number> | undefined, map: Record<string, st
   return parts.length > 0 ? parts.join(" · ") : "—";
 }
 
-export default async function PatternsPage() {
+export default async function PatternsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string; dir?: string }>;
+}) {
+  const sp = await searchParams;
+  const sortKey = sp.sort ?? "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
   const { actor, orgId, grants, permitido } = await contextoVisibilidad();
   const cases = (await listCases()).filter((item) => canViewCase(actor, item.id, orgId, grants));
   const visibles = new Set(cases.map((item) => item.id));
@@ -60,6 +71,38 @@ export default async function PatternsPage() {
   const outcomes = (patterns.outcomes as { counts?: Record<string, number>; total?: number }) ?? {};
   const doctrines = groups(patterns.by_doctrine);
   const verifiedLaws = laws(patterns.by_verified_law);
+
+  // Orden de cada tabla según ?sort=…&dir=…. Sin clave, se respeta el orden
+  // natural del cómputo (el sort de JS es estable, así que no se mueve nada).
+  const exitoOrden = [...exito].sort((a, b) => {
+    if (sortKey === "arg-tipo") return cmpTexto(label(ARG_TYPE, a.tipo), label(ARG_TYPE, b.tipo));
+    if (sortKey === "arg-lado") return cmpTexto(label(SIDE, a.lado), label(SIDE, b.lado));
+    if (sortKey === "arg-acept") return cmpNumero(a.aceptados, b.aceptados);
+    if (sortKey === "arg-rech") return cmpNumero(a.rechazados, b.rechazados);
+    if (sortKey === "arg-parc") return cmpNumero(a.parciales, b.parciales);
+    if (sortKey === "arg-exito") return cmpNumero(a.exito, b.exito);
+    return 0;
+  });
+  const doctrinesOrden = [...doctrines].sort((a, b) => {
+    if (sortKey === "doc-doctrina") return cmpTexto(a.key, b.key);
+    if (sortKey === "doc-casos") return cmpNumero(a.cases, b.cases);
+    return 0;
+  });
+  const leyesOrden = [...verifiedLaws].sort((a, b) => {
+    if (sortKey === "norm-norma") return cmpTexto(a.boe_id, b.boe_id);
+    if (sortKey === "norm-siglas") return cmpTexto(a.siglas.join(", "), b.siglas.join(", "));
+    if (sortKey === "norm-casos") return cmpNumero(a.cases, b.cases);
+    return 0;
+  });
+  const ordenFrases = <T extends { ejemplo: string; total: number; homogenea: number }>(
+    filas: T[],
+  ): T[] =>
+    [...filas].sort((a, b) => {
+      if (sortKey === "fra-caso") return cmpTexto(a.ejemplo, b.ejemplo);
+      if (sortKey === "fra-casos") return cmpNumero(a.total, b.total);
+      if (sortKey === "fra-hom") return cmpNumero(a.homogenea, b.homogenea);
+      return 0;
+    });
 
   return (
     <article className="print-sheet">
@@ -110,7 +153,7 @@ export default async function PatternsPage() {
         ) : (
           (["Hechos", "Fundamentos", "Alegaciones", "Pretensiones", "Cronología"] as const).map(
             (origen) => {
-            const delOrigen = gruposFrases.filter((grupo) => grupo.origen === origen);
+            const delOrigen = ordenFrases(gruposFrases.filter((grupo) => grupo.origen === origen));
             if (delOrigen.length === 0) return null;
             return (
               <div key={origen} style={{ marginTop: 14 }}>
@@ -118,9 +161,27 @@ export default async function PatternsPage() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Frase (ejemplo)</th>
-                      <th>Casos</th>
-                      <th>Se repite el resultado</th>
+                      <SortTh
+                        path="/patterns"
+                        sortKey="fra-caso"
+                        current={sortKey}
+                        dir={dir}
+                        label="Frase (ejemplo)"
+                      />
+                      <SortTh
+                        path="/patterns"
+                        sortKey="fra-casos"
+                        current={sortKey}
+                        dir={dir}
+                        label="Casos"
+                      />
+                      <SortTh
+                        path="/patterns"
+                        sortKey="fra-hom"
+                        current={sortKey}
+                        dir={dir}
+                        label="Se repite el resultado"
+                      />
                       <th>Cómo acabaron</th>
                       <th>Por instancia</th>
                       <th>Ramas</th>
@@ -209,16 +270,46 @@ export default async function PatternsPage() {
         <table>
           <thead>
             <tr>
-              <th>Tipo de argumento</th>
-              <th>Quién lo alega</th>
-              <th>Aceptados</th>
-              <th>Rechazados</th>
-              <th>Parciales</th>
-              <th>Éxito</th>
+              <SortTh
+                path="/patterns"
+                sortKey="arg-tipo"
+                current={sortKey}
+                dir={dir}
+                label="Tipo de argumento"
+              />
+              <SortTh
+                path="/patterns"
+                sortKey="arg-lado"
+                current={sortKey}
+                dir={dir}
+                label="Quién lo alega"
+              />
+              <SortTh
+                path="/patterns"
+                sortKey="arg-acept"
+                current={sortKey}
+                dir={dir}
+                label="Aceptados"
+              />
+              <SortTh
+                path="/patterns"
+                sortKey="arg-rech"
+                current={sortKey}
+                dir={dir}
+                label="Rechazados"
+              />
+              <SortTh
+                path="/patterns"
+                sortKey="arg-parc"
+                current={sortKey}
+                dir={dir}
+                label="Parciales"
+              />
+              <SortTh path="/patterns" sortKey="arg-exito" current={sortKey} dir={dir} label="Éxito" />
             </tr>
           </thead>
           <tbody>
-            {exito.map((fila) => (
+            {exitoOrden.map((fila) => (
               <tr key={`${fila.tipo}-${fila.lado}`}>
                 <td className="small">{label(ARG_TYPE, fila.tipo)}</td>
                 <td className="small">{label(SIDE, fila.lado)}</td>
@@ -294,13 +385,19 @@ export default async function PatternsPage() {
       <table>
         <thead>
           <tr>
-            <th>Doctrina</th>
-            <th>Casos</th>
+            <SortTh
+              path="/patterns"
+              sortKey="doc-doctrina"
+              current={sortKey}
+              dir={dir}
+              label="Doctrina"
+            />
+            <SortTh path="/patterns" sortKey="doc-casos" current={sortKey} dir={dir} label="Casos" />
             <th>Distribución</th>
           </tr>
         </thead>
         <tbody>
-          {doctrines.map((group) => (
+          {doctrinesOrden.map((group) => (
             <tr key={group.key}>
               <td>{group.key}</td>
               <td>{group.cases}</td>
@@ -324,14 +421,32 @@ export default async function PatternsPage() {
       <table>
         <thead>
           <tr>
-            <th>Norma</th>
-            <th>Siglas</th>
-            <th>Casos que la citan</th>
+            <SortTh
+              path="/patterns"
+              sortKey="norm-norma"
+              current={sortKey}
+              dir={dir}
+              label="Norma"
+            />
+            <SortTh
+              path="/patterns"
+              sortKey="norm-siglas"
+              current={sortKey}
+              dir={dir}
+              label="Siglas"
+            />
+            <SortTh
+              path="/patterns"
+              sortKey="norm-casos"
+              current={sortKey}
+              dir={dir}
+              label="Casos que la citan"
+            />
             <th>Resultados</th>
           </tr>
         </thead>
         <tbody>
-          {verifiedLaws.map((row) => {
+          {leyesOrden.map((row) => {
             const listado = casosPorNorma.get(row.boe_id) ?? [];
             return (
               <tr key={row.boe_id}>

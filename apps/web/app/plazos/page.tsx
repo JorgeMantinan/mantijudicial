@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireActor } from "@/lib/auth";
 import { getLaw } from "@/lib/dataset";
 import { TRAMITES, calcularFechaLimite, fechaEs, verificarTramite } from "@pipeline/plazos";
+import { SortTh } from "@/lib/sort-th";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +11,30 @@ const LEC_ID = "BOE-A-2000-323";
 export default async function PlazosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fecha?: string; tramite?: string; dias?: string; agosto?: string; festivos?: string }>;
+  searchParams: Promise<{
+    fecha?: string;
+    tramite?: string;
+    dias?: string;
+    agosto?: string;
+    festivos?: string;
+    sort?: string;
+    dir?: string;
+  }>;
 }) {
   await requireActor();
   const sp = await searchParams;
+  const sortKey = sp.sort ?? "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
+  // Orden de la tabla de plazos; sin clave se mantiene el orden de TRAMITES.
+  const tramitesOrden = [...TRAMITES].sort((a, b) => {
+    if (sortKey === "plz-tramite") return cmpTexto(a.nombre, b.nombre);
+    if (sortKey === "plz-dias") return cmpNumero(a.dias, b.dias);
+    if (sortKey === "plz-art") return cmpTexto(a.articulo, b.articulo);
+    return 0;
+  });
 
   const tramite = TRAMITES.find((item) => item.id === sp.tramite) ?? TRAMITES[0]!;
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(sp.fecha ?? "") ? sp.fecha! : new Date().toISOString().slice(0, 10);
@@ -35,6 +56,15 @@ export default async function PlazosPage({
   const lec = await getLaw(LEC_ID);
   const block = lec?.blocks.find((item) => item.id === tramite.bloque);
   const verificacion = block ? verificarTramite(block.texto, tramite) : null;
+  // Los enlaces de orden tienen que conservar el formulario de cómputo:
+  // si no, ordenar la tabla perdía la fecha y el trámite elegidos.
+  const basePlazos = {
+    fecha,
+    tramite: tramite.id,
+    dias: sp.dias,
+    agosto: sp.agosto,
+    festivos: sp.festivos,
+  };
 
   return (
     <>
@@ -148,14 +178,35 @@ export default async function PlazosPage({
         <table>
           <thead>
             <tr>
-              <th>Trámite</th>
-              <th>Días</th>
-              <th>Artículo</th>
+              <SortTh
+                path="/plazos"
+                sortKey="plz-tramite"
+                current={sortKey}
+                dir={dir}
+                label="Trámite"
+                base={basePlazos}
+              />
+              <SortTh
+                path="/plazos"
+                sortKey="plz-dias"
+                current={sortKey}
+                dir={dir}
+                label="Días"
+                base={basePlazos}
+              />
+              <SortTh
+                path="/plazos"
+                sortKey="plz-art"
+                current={sortKey}
+                dir={dir}
+                label="Artículo"
+                base={basePlazos}
+              />
               <th>En el texto de la LEC</th>
             </tr>
           </thead>
           <tbody>
-            {TRAMITES.map((item) => {
+            {tramitesOrden.map((item) => {
               const article = lec?.blocks.find((b) => b.id === item.bloque);
               const check = article ? verificarTramite(article.texto, item) : null;
               return (
