@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildArticleIndex,
   checkQuote,
+  checkQuoteInDocument,
   corroborationTokens,
   normalizeSigla,
   parseArticleNumbers,
@@ -200,5 +201,52 @@ describe("checkQuote", () => {
   it("ignora citas ausentes o demasiado cortas", () => {
     expect(checkQuote("texto", "UNKNOWN")).toBe("NOT_CHECKED");
     expect(checkQuote("texto", "art. 7")).toBe("NOT_CHECKED");
+  });
+});
+
+describe("checkQuoteInDocument", () => {
+  it("detecta citas textuales presentes en el documento", () => {
+    const doc =
+      "El primer motivo de infracción procesal, formulado al amparo del art. 469.1.3 LEC, denuncia la infracción del art. 217 LEC, en cuanto a la reglas de la carga de la prueba.";
+    expect(
+      checkQuoteInDocument(
+        doc,
+        "denuncia la infracción del art. 217 LEC, en cuanto a las reglas de la carga de la prueba.",
+      ),
+    ).toBe("MATCH");
+  });
+
+  it("tolera el espacio perdido por la extracción (nonformulada)", () => {
+    const doc =
+      "determinada por la regla de la condicio sine qua nonformulada en los Principios del derecho europeo de la responsabilidad civil (art. 3:101); y la causalidad jurídica.";
+    expect(
+      checkQuoteInDocument(
+        doc,
+        "determinada por la regla de la condicio sine qua non formulada en los Principios del derecho europeo de la responsabilidad civil (art. 3:101)",
+      ),
+    ).toBe("MATCH");
+  });
+
+  it("tolera puntuación, acentos y andamiaje del extractor", () => {
+    const doc = "=== PAGINA 14 ===\nJURISPRUDENCIA\nLa facultad de resolver las obligaciones se entiende implícita en las recíprocas.";
+    expect(
+      checkQuoteInDocument(doc, "facultad de resolver las obligaciones se entiende implícita"),
+    ).toBe("MATCH");
+  });
+
+  it("marca MISMATCH cuando la cita es una paráfrasis", () => {
+    const doc =
+      "El Tribunal Supremo desestima el recurso de casación por falta de legitimación del recurrente en la instancia, con imposición de costas a la parte apelada en ambas instancias.";
+    expect(
+      checkQuoteInDocument(
+        doc,
+        "El alto tribunal rechaza el recurso ante la ausencia de legitimación procesal de la parte recurrente condenándola al pago de las costas causadas",
+      ),
+    ).toBe("MISMATCH");
+  });
+
+  it("ignora citas ausentes o demasiado cortas", () => {
+    expect(checkQuoteInDocument("texto", "UNKNOWN")).toBe("NOT_CHECKED");
+    expect(checkQuoteInDocument("texto", "art. 7")).toBe("NOT_CHECKED");
   });
 });

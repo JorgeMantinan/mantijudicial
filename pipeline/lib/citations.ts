@@ -297,6 +297,51 @@ function articleNumberOf(block: LawBlock): number | null {
 
 export type QuoteCheck = "MATCH" | "MISMATCH" | "NOT_CHECKED";
 
+/**
+ * Distancia de edición acotada entre dos secuencias de tokens. Corta en cuanto
+ * ninguna alineación puede bajar de `tol` (el mínimo de una fila es cota
+ * inferior del camino completo).
+ */
+function levenshteinBounded(x: string[], y: string[], tol: number): number {
+  let prev = Array.from({ length: x.length + 1 }, (_, i) => i);
+  for (let j = 1; j <= y.length; j++) {
+    const cur = [j];
+    let rowMin = j;
+    for (let i = 1; i <= x.length; i++) {
+      const cost = x[i - 1]! === y[j - 1]! ? 0 : 1;
+      const valor = Math.min(prev[i]! + 1, cur[i - 1]! + 1, prev[i - 1]! + cost);
+      cur[i] = valor;
+      if (valor < rowMin) rowMin = valor;
+    }
+    if (rowMin > tol) return tol + 1;
+    prev = cur;
+  }
+  return prev[x.length]!;
+}
+
+/**
+ * ¿Aparece `needle` en `hay` con como mucho ~8% de tokens de diferencia
+ * (mín. 1)? Cubre los artefactos del extractor que el modelo normaliza en la
+ * cita: espacio perdido («nonformulada»), typo del PDF («la reglas»),
+ * palabras partidas. Una paráfrasis cambia más palabras → false.
+ * Solo se invoca tras fallar el match exacto.
+ */
+function fuzzyTokenMatch(hay: string, needle: string): boolean {
+  const a = hay.split(" ");
+  const b = needle.split(" ");
+  const n = b.length;
+  if (n === 0 || a.length === 0) return false;
+  const tol = Math.max(1, Math.round(n * 0.08));
+  const minLen = Math.max(1, n - tol);
+  const maxLen = n + tol;
+  for (let start = 0; start + minLen <= a.length; start++) {
+    for (let len = minLen; len <= maxLen && start + len <= a.length; len++) {
+      if (levenshteinBounded(a.slice(start, start + len), b, tol) <= tol) return true;
+    }
+  }
+  return false;
+}
+
 export function checkQuote(articleText: string, quote: string | undefined | null): QuoteCheck {
   if (!quote || quote === "UNKNOWN" || quote.trim().length < 25) return "NOT_CHECKED";
   const hay = normalizeText(articleText);
@@ -331,5 +376,10 @@ export function checkQuoteInDocument(documentText: string, quote: string | undef
   const hay = strip(documentText);
   const needle = strip(quote);
   if (!needle) return "NOT_CHECKED";
-  return hay.includes(needle) ? "MATCH" : "MISMATCH";
+  if (hay.includes(needle)) return "MATCH";
+  // El extractor deja artefactos (espacios perdidos, typos del PDF, palabras
+  // partidas) que el modelo normaliza al transcribir la cita: si la cita
+  // aparece en el documento con poquísima diferencia de tokens, es MATCH.
+  // Una paráfrasis cambia palabras de contenido y no pasa el umbral.
+  return fuzzyTokenMatch(hay, needle) ? "MATCH" : "MISMATCH";
 }
