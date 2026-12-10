@@ -32,6 +32,7 @@ const KINDS = [
   { value: "", label: "Todo" },
   { value: "case", label: "Casos" },
   { value: "holding", label: "Frases del tribunal" },
+  { value: "frase", label: "Frases candidatas" },
   { value: "article", label: "Artículos legales" },
 ];
 
@@ -124,8 +125,8 @@ export default async function SearchPage({
     <>
       <h1>Búsqueda</h1>
       <p className="lead">
-        Índice híbrido BM25 sobre casos, frases del tribunal y artículos del BOE, con bonus por
-        frase exacta y filtros por rama/resultado.
+        Índice híbrido BM25 sobre casos, frases del tribunal, frases candidatas a resolver casos y
+        artículos del BOE, con bonus por frase exacta y filtros por rama/resultado.
       </p>
 
       <form className="filters" action="/search" method="get">
@@ -248,7 +249,12 @@ export default async function SearchPage({
                   {resaltar(hit.title, hit.matchedTerms)}
                 </Link>
               ) : (
-                <Link href={`/cases/${hit.id.split("#")[0]}`}>{resaltar(hit.title, hit.matchedTerms)}</Link>
+                <Link
+                  href={`/cases/${hit.id.split("#")[0]}`}
+                  className={hit.kind === "frase" ? "cita" : undefined}
+                >
+                  {resaltar(hit.title, hit.matchedTerms)}
+                </Link>
               )}
               {hit.kind !== "article" && recientes.has(hit.id.split("#")[0]) && (
                 <span className="badge ok" style={{ marginLeft: 6 }}>

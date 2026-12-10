@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { buildIndex, search, type SearchDoc } from "./lib/search.js";
+import { docsDeFrases } from "./lib/frases_docs.js";
 import { CASES_DIR, LAWS_DIR } from "./lib/paths.js";
 
 interface Args {
@@ -116,6 +117,11 @@ async function loadCaseDocs(): Promise<SearchDoc[]> {
         meta: { ...meta, importance: String(holding.importance ?? 3) },
       });
     }
+
+    const frases = await readJson<{
+      frases?: Array<{ texto?: string; tipo?: string; relevancia?: string; por_que?: string }>;
+    }>(path.join(dir, "frases_candidatas.json"));
+    docs.push(...docsDeFrases(name, frases?.frases, meta));
   }
   return docs;
 }
@@ -156,7 +162,7 @@ async function main(): Promise<void> {
   const query = args.query.join(" ").trim();
   if (query.length === 0) {
     process.stderr.write(
-      'Uso: pnpm search -- "consulta" [--kind=case,article,holding] [--branch=CONTRACTUAL] [--outcome=ESTIMED] [--boe=BOE-A-...] [--limit=10]\n',
+      'Uso: pnpm search -- "consulta" [--kind=case,holding,frase,article] [--branch=CONTRACTUAL] [--outcome=ESTIMED] [--boe=BOE-A-...] [--limit=10]\n',
     );
     process.exitCode = 1;
     return;
@@ -174,7 +180,8 @@ async function main(): Promise<void> {
 
   process.stdout.write(
     `Índice: ${caseDocs.filter((doc) => doc.kind === "case").length} casos, ` +
-      `${caseDocs.filter((doc) => doc.kind === "holding").length} frases, ` +
+      `${caseDocs.filter((doc) => doc.kind === "holding").length} frases del tribunal, ` +
+      `${caseDocs.filter((doc) => doc.kind === "frase").length} frases candidatas, ` +
       `${articleDocs.length} bloques normativos (${Date.now() - started} ms)\n`,
   );
   process.stdout.write(`Consulta: ${query}\n\n`);

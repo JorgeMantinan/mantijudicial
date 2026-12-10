@@ -222,6 +222,7 @@ export const BLOCK_TIPO: Record<string, string> = {
 export const SEARCH_KIND: Record<string, string> = {
   case: "Caso",
   holding: "Frase del tribunal",
+  frase: "Frase candidata",
   article: "Artículo legal",
 };
 

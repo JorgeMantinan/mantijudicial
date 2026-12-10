@@ -75,7 +75,7 @@ const STOPWORDS = new Set([
 
 export interface SearchDoc {
   id: string;
-  kind: "case" | "article" | "holding";
+  kind: "case" | "article" | "holding" | "frase";
   title: string;
   body: string;
   meta: Record<string, string | undefined>;

@@ -1,4 +1,5 @@
 import { buildIndex, search, type SearchDoc, type SearchHit } from "@pipeline/search";
+import { docsDeFrases } from "@pipeline/frases_docs";
 import { caseNames, getCase, getLaw, listLaws, section } from "./dataset-base";
 
 const INDEX_TTL_MS = 30_000;
@@ -208,6 +209,13 @@ async function loadCaseDocs(): Promise<SearchDoc[]> {
         meta: { ...meta, importance: String(holding.importance ?? 3) },
       });
     }
+
+    // Frases candidatas (rubric frases-v1): citas verbatim con criterio que,
+    // sin indexarlas, solo se veían dentro de la ficha de su caso.
+    const frases = await section<{
+      frases?: Array<{ texto?: string; tipo?: string; relevancia?: string; por_que?: string }>;
+    }>(name, "frases_candidatas.json");
+    docs.push(...docsDeFrases(name, frases?.frases, meta));
   }
   return docs;
 }

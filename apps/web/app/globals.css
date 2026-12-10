@@ -331,6 +331,15 @@ ol.results .title {
   font-weight: 600;
 }
 
+/* Cita candidata: el título ES la cita completa (hay frases de más de
+   1.200 caracteres), así que se pinta a dos líneas con elipsis. */
+ol.results .title a.cita {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 dl.kv {
   display: grid;
   grid-template-columns: 220px 1fr;
