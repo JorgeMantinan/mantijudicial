@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { normalizarRuta, registrarPagina, resumenPorRuta, ultimasMediciones } from "./timings";
+import {
+  medicionesDisponibles,
+  normalizarRuta,
+  registrarPagina,
+  resumenPorRuta,
+  ultimasMediciones,
+} from "./timings";
 
 describe("normalizarRuta", () => {
   it("plantilla los ids para no reventar el agregado", () => {
@@ -37,5 +43,15 @@ describe("resumenPorRuta", () => {
     const ultimas = ultimasMediciones(1);
     expect(ultimas[0]?.ruta).toBe("/patterns");
     expect(ultimas[0]?.ms).toBe(1);
+  });
+
+  it("sin histórico cargado devuelve la sesión (no se pisa nada en disco)", () => {
+    registrarPagina(7, "/eval");
+    const disponibles = medicionesDisponibles();
+    expect(disponibles.some((item) => item.ruta === "/eval" && item.ms === 7)).toBe(true);
+    // Y el agregado se puede hacer sobre cualquier fuente, p.ej. la unión
+    // histórico + sesión que pinta /eval.
+    const resumen = resumenPorRuta(5, [...disponibles, ...disponibles]);
+    expect(resumen.find((item) => item.ruta === "/eval")?.n).toBeGreaterThanOrEqual(2);
   });
 });

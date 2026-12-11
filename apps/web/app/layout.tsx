@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { canViewCase, defaultOrgId, getActor } from "@/lib/auth";
 import { getReviewStats } from "@/lib/dataset";
-import { registrarPagina } from "@/lib/timings";
+import { cargarHistorial, registrarPagina } from "@/lib/timings";
 import { NavLinks } from "@/components/nav-links";
 import { Shortcuts } from "@/components/shortcuts";
 import paquete from "../package.json";
@@ -38,6 +38,10 @@ const NAV: Array<{ href: string; label: string }> = [
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const inicio = performance.now();
+  // Antes de renderizar los hijos: /eval lee el histórico durante SU render y
+  // la primera petición tras un reinicio tiene que verlo cargado (si no, esa
+  // petición enseñaba la tabla vacía).
+  await cargarHistorial();
   const cuerpo = await Promise.resolve(children);
   const store = await cookies();
   const cabeceras = await headers();
@@ -59,6 +63,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (actor?.role === "ORG_ADMIN") items.push({ href: "/users", label: "Usuarios" });
   // Se cierra cuando la respuesta ya está enviada: el tiempo recoge la
   // página completa (datos + render), no solo este preámbulo del layout.
+  // El histórico se carga arriba (y no en instrumentation.ts) porque ese
+  // archivo corre en otra instancia de módulo: cargarlo en el bundle de las
+  // páginas es lo que permite persistirlo en data/rendimiento.json.
   after(() => registrarPagina(performance.now() - inicio, ruta));
 
   return (

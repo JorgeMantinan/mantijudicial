@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { getCalidadCorpus, getCostesIA, getEvalReport, getSistemaInfo } from "@/lib/dataset";
-import { resumenPorRuta, ultimasMediciones } from "@/lib/timings";
+import { medicionesDisponibles, resumenPorRuta, ultimasMediciones } from "@/lib/timings";
 import { SortTh } from "@/lib/sort-th";
 import { LAW_STATUS, QUOTE, label } from "@/lib/labels";
 
@@ -96,9 +96,11 @@ export default async function EvalPage({
       if (sortKey === "cam-total") return cmpNumero(a.total, b.total);
       return 0;
     });
-  // Tiempo por página (esta sesión); sin clave se respeta el orden por
+  // Tiempo por página (histórico + sesión); sin clave se respeta el orden por
   // defecto del agregado (las páginas más visitadas primero).
-  const tiemposOrden = [...resumenPorRuta()].sort((a, b) => {
+  const fuenteTiempos = medicionesDisponibles();
+  const desdeTiempos = fuenteTiempos[0]?.at ?? "";
+  const tiemposOrden = [...resumenPorRuta(15, fuenteTiempos)].sort((a, b) => {
     if (sortKey === "t-ruta") return cmpTexto(a.ruta, b.ruta);
     if (sortKey === "t-n") return cmpNumero(a.n, b.n);
     if (sortKey === "t-media") return cmpNumero(a.media, b.media);
@@ -340,11 +342,14 @@ export default async function EvalPage({
       </div>
 
       <div className="section">
-        <h2>Tiempo de página (esta sesión)</h2>
+        <h2>Tiempo de página</h2>
         <p className="small muted">
           Medido en el servidor al cerrar cada petición: datos + render de la página completa
           (antes solo se medía el preámbulo del layout). Los ids se agrupan por patrón
-          (<span className="mono">/cases/case_XXXXXX</span>). Solo memoria: se borran al reiniciar.
+          (<span className="mono">/cases/case_XXXXXX</span>). La sesión vive en memoria y el
+          histórico se guarda en <span className="mono">data/rendimiento.json</span>:{" "}
+          {fuenteTiempos.length} mediciones
+          {desdeTiempos ? ` desde el ${new Date(desdeTiempos).toLocaleString("es-ES")}` : ""}.
         </p>
         {tiemposOrden.length === 0 ? (
           <p className="small">Sin mediciones todavía: recarga un par de páginas.</p>
@@ -394,7 +399,7 @@ export default async function EvalPage({
               </tbody>
             </table>
 
-            <h3>Últimas mediciones</h3>
+            <h3>Últimas mediciones (esta sesión)</h3>
             <table>
               <thead>
                 <tr>
