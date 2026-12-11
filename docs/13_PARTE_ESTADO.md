@@ -91,7 +91,7 @@ la lista de pendientes. No hace falta releer el historial.
 ## Estado del proyecto
 
 - Todo verde: `pnpm typecheck` (solo `pipeline/`), `pnpm --dir apps/web exec
-  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (353 tests),
+  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (354 tests),
   `pnpm --dir apps/web exec next build` y `powershell -File scripts\smoke.ps1`
   (32 comprobaciones: rutas, CSV y aislamiento con carlos).
 - `main` al día en GitHub. Ramas: `main` = solo código · `data` = corpus +
@@ -126,7 +126,7 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
 ## Calidad y deuda técnica (2026-10-07, local, sin despliegue)
 
 - **Tests**: +28 en las 7 libs de `pipeline/lib` que no tenían (`boe_api`,
-  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **353**
+  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **354**
   en total (2026-12-10). Ninguna se omitió: `boe_api` se prueba con `fetch`
   falso (sin red) y `paths`/`signals` con un corpus temporal vía
   `MANTIJUDICIAL_ROOT`.
@@ -163,14 +163,22 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   (607 frases) con su filtro en `/search` y en el CLI `pnpm search`.
 - **Métricas de tiempo por página** en `/eval`: `after()` en el layout raíz +
   cabecera `x-ruta` que pone el proxy; agregado por ruta (peticiones, media,
-  p95, máx) con los ids agrupados por patrón (`lib/timings.ts` + 4 tests).
+  p95, máx) con los ids agrupados por patrón (`lib/timings.ts` + 5 tests).
+  **Histórico persistido** en `data/rendimiento.json` (fuera de git): se carga
+  en el layout *antes* de renderizar los hijos (si no, la primera petición
+  tras un reinicio enseñaba la tabla vacía) y se escribe diferido cada 30 s
+  con tope de 3.000 mediciones. Ojo: `instrumentation.ts` corre en otra
+  instancia de módulo que el bundle de las páginas, allí no sirve.
+- **Dossier con el tipo de escrito activo**: `?tipo=` igual que la ficha, con
+  selector que conserva la versión interna (`interno=1`) y el tipo pintado en
+  el título de las comprobaciones.
 - **CI reparado** (roto desde al menos el 2026-11-23): pnpm flotante `11`
   instalaba 11.29 (exige Node ≥ 22.13) sobre Node 20 → `node:sqlite`
   inexistente y el setup reventaba en 15 s. Fijado **pnpm 11.8 + Node 24**
   y acciones a `checkout@v7`, `setup-node@v7`, `pnpm/action-setup@v6` →
   primera run verde el 2026-12-11.
 - Cifras: siglas **987/987 (100 %)**, procedencia **80/80**, golden
-  **355/355**, cruce **79/79**, frases **607**, tests **353**.
+  **355/355**, cruce **79/79**, frases **607**, tests **354**.
 
 ## Pendientes / ideas no hechas
 
@@ -185,8 +193,9 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   `/temas/comparar`, `/clientes/[nombre]`, `/patrones/frase` y la ficha del
   caso) y **métricas de tiempo por página** en `/eval` (`after()` en el layout
   + cabecera `x-ruta` que pone el proxy, con los ids agrupados por patrón).
-- [ ] Siguientes candidatos: export DOCX, más tipos de escrito en la web,
-  métricas históricas de rendimiento (hoy solo la sesión en curso).
+- [ ] Siguientes candidatos: export DOCX, métricas de rendimiento con
+  histórico más largo (hoy 3.000 mediciones) y exportación de los escritos
+  en más páginas.
 
 ## Mapa rápido
 
