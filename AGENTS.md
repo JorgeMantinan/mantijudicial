@@ -24,7 +24,9 @@ pnpm web                      # next dev en :3000
 pnpm web:build / web:start
 ```
 
-CI: `.github/workflows/ci.yml` (push y PR a `main`) con pnpm 11 + Node 20:
+CI: `.github/workflows/ci.yml` (push y PR a `main`) con **pnpm 11.8 + Node 24**
+(fijados en el workflow: pnpm 11.29+ exige Node ≥22.13 y con Node 20 reventaba
+el setup con `node:sqlite`) con:
 `pnpm typecheck`, `tsc --noEmit` de `apps/web` (con `noUnusedLocals`), `pnpm
 test` y `pnpm --dir apps/web exec next build`. Para poder compilar sin datos,
 **antes** del build crea un corpus de juguete en un temporal:

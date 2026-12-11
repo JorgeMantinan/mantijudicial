@@ -42,7 +42,7 @@ Eres el agente de CALIDAD/DEUDA TÉCNICA de este repositorio. Trabajas en castel
 5. **Estructura** ✅ hecho: quitado el include raro
    `../../pipeline/lib/search.ts` de `apps/web/tsconfig.json` (entra por el
    import de `@pipeline/search` en `dataset-busqueda.ts`) y creado
-   `.github/workflows/ci.yml` (pnpm 11 + Node 20 → `pnpm typecheck`, `tsc` de
+   `.github/workflows/ci.yml` (pnpm 11.8 + Node 24 → `pnpm typecheck`, `tsc` de
    `apps/web` y `pnpm test`; **sin `next build`** porque exige `cases/`, que no
    está en `main`). Para que el `tsc` de CI instale `apps/web` hizo falta
    declarar `packages: ["apps/*"]` en `pnpm-workspace.yaml`.
