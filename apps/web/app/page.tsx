@@ -3,6 +3,7 @@ import { Bar } from "@/components/bar";
 import { canViewCase, contextoVisibilidad, loadIdentity } from "@/lib/auth";
 import { computePatterns, diasSinTocar, getAuditoria, getLawUsage, getReviewStats, getVigenciaAlerts, listCases, listLaws } from "@/lib/dataset";
 import { AUDIT, OUTCOME, label } from "@/lib/labels";
+import { SortTh } from "@/lib/sort-th";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,29 @@ function groupCount(values: string[]): Array<{ name: string; count: number }> {
     .sort((a, b) => b.count - a.count);
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string; dir?: string }>;
+}) {
+  const sp = await searchParams;
+  const sortBruto = sp.sort ?? "";
+  const claves = [
+    "r-resultado",
+    "r-casos",
+    "n-norma",
+    "n-citas",
+    "n-casos",
+    "art-articulo",
+    "art-norma",
+    "art-citas",
+    "art-casos",
+  ];
+  const sort = claves.includes(sortBruto) ? sortBruto : "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
   const { actor, orgId, grants } = await contextoVisibilidad();
   const all = await listCases();
   const cases = all.filter((item) => canViewCase(actor, item.id, orgId, grants));
@@ -42,6 +65,27 @@ export default async function Home() {
   const frios = cases.filter(
     (item) => item.reviewStatus === "UNREVIEWED" && diasSinTocar(item) > 30,
   ).length;
+
+  // Orden de las tres tablas de la portada: sin clave, cada una se queda en
+  // su orden natural (por recuento).
+  const outcomesOrden = [...outcomes].sort((a, b) => {
+    if (sort === "r-resultado") return cmpTexto(label(OUTCOME, a.name), label(OUTCOME, b.name));
+    if (sort === "r-casos") return cmpNumero(a.count, b.count);
+    return b.count - a.count;
+  });
+  const normasOrden = [...usage.byNorm.slice(0, 8)].sort((a, b) => {
+    if (sort === "n-norma") return cmpTexto(a.titulo, b.titulo);
+    if (sort === "n-citas") return cmpNumero(a.citations, b.citations);
+    if (sort === "n-casos") return cmpNumero(a.cases.length, b.cases.length);
+    return b.citations - a.citations;
+  });
+  const articulosOrden = [...usage.byArticle.slice(0, 8)].sort((a, b) => {
+    if (sort === "art-articulo") return cmpTexto(String(a.article), String(b.article));
+    if (sort === "art-norma") return cmpTexto(a.titulo, b.titulo);
+    if (sort === "art-citas") return cmpNumero(a.citations, b.citations);
+    if (sort === "art-casos") return cmpNumero(a.cases.length, b.cases.length);
+    return b.citations - a.citations;
+  });
 
   const hoyStr = new Date().toISOString().slice(0, 10);
   // Actividad de auditoría del día, acotada a lo que a ti te toca: los
@@ -183,20 +227,20 @@ export default async function Home() {
       <table>
         <thead>
           <tr>
-            <th>Resultado</th>
-            <th>Casos</th>
+            <SortTh path="/" sortKey="r-resultado" current={sort} dir={dir} label="Resultado" />
+            <SortTh path="/" sortKey="r-casos" current={sort} dir={dir} label="Casos" />
             <th style={{ width: 180 }}>Proporción</th>
           </tr>
         </thead>
         <tbody>
-          {outcomes.map((row) => (
+          {outcomesOrden.map((row) => (
             <tr key={row.name}>
               <td title={row.name}>{label(OUTCOME, row.name)}</td>
               <td>{row.count}</td>
               <td>
                 <Bar
                   value={row.count}
-                  max={outcomes[0]?.count ?? 1}
+                  max={outcomesOrden.reduce((max, item) => Math.max(max, item.count), 1)}
                   tone={
                     row.name === "ESTIMED"
                       ? "ok"
@@ -215,13 +259,13 @@ export default async function Home() {
       <table>
         <thead>
           <tr>
-            <th>Norma</th>
-            <th>Citas</th>
-            <th>Casos</th>
+            <SortTh path="/" sortKey="n-norma" current={sort} dir={dir} label="Norma" />
+            <SortTh path="/" sortKey="n-citas" current={sort} dir={dir} label="Citas" />
+            <SortTh path="/" sortKey="n-casos" current={sort} dir={dir} label="Casos" />
           </tr>
         </thead>
         <tbody>
-          {usage.byNorm.slice(0, 8).map((row) => (
+          {normasOrden.map((row) => (
             <tr key={row.boe_id}>
               <td>
                 <Link href={`/laws/${row.boe_id}`}>{row.titulo}</Link>
@@ -237,14 +281,14 @@ export default async function Home() {
       <table>
         <thead>
           <tr>
-            <th>Artículo</th>
-            <th>Norma</th>
-            <th>Citas</th>
-            <th>Casos</th>
+            <SortTh path="/" sortKey="art-articulo" current={sort} dir={dir} label="Artículo" />
+            <SortTh path="/" sortKey="art-norma" current={sort} dir={dir} label="Norma" />
+            <SortTh path="/" sortKey="art-citas" current={sort} dir={dir} label="Citas" />
+            <SortTh path="/" sortKey="art-casos" current={sort} dir={dir} label="Casos" />
           </tr>
         </thead>
         <tbody>
-          {usage.byArticle.slice(0, 8).map((row) => (
+          {articulosOrden.map((row) => (
             <tr key={`${row.boe_id}-${row.article}`}>
               <td className="mono">art. {row.article}</td>
               <td className="small">{row.titulo}</td>

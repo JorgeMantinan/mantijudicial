@@ -131,13 +131,35 @@ export default async function InformesPage({
     },
   ];
 
-  const sort = ["fecha", "caso", "resultado", "m-temas", "m-matriz", "m-normas", "m-incorp"].includes(
-    sp.sort ?? "",
-  )
-    ? (sp.sort as string)
-    : "fecha";
+  const sortBruto = sp.sort ?? "";
+  const claves = [
+    "fecha",
+    "caso",
+    "resultado",
+    "m-temas",
+    "m-matriz",
+    "m-normas",
+    "m-incorp",
+    "c-metrica",
+    "c-a",
+    "c-b",
+    "c-delta",
+    "res-resultado",
+    "res-casos",
+    "rama-nombre",
+    "rama-casos",
+    "a-norma",
+    "a-casos",
+    "f-frase",
+    "f-total",
+  ];
+  // `f-p:<periodo>` ordena la matriz de frases por una columna de mes.
+  const esPeriodoFrases = sortBruto.startsWith("f-p:");
+  const sort = claves.includes(sortBruto) || esPeriodoFrases ? sortBruto : "fecha";
   const dir = sp.dir === "desc" ? "desc" : "asc";
   const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
   const baseInf = {
     desde,
     hasta,
@@ -153,18 +175,6 @@ export default async function InformesPage({
     else cmp = a.fecha.localeCompare(b.fecha);
     return dir === "asc" ? cmp : -cmp;
   });
-  const conOrden = (campo: string): string => {
-    const params = new URLSearchParams();
-    params.set("desde", desde);
-    params.set("hasta", hasta);
-    params.set("desde2", desde2);
-    params.set("hasta2", hasta2);
-    if (sp.branch) params.set("branch", sp.branch);
-    if (sp.outcome) params.set("outcome", sp.outcome);
-    params.set("sort", campo);
-    params.set("dir", dir === "asc" && sort === campo ? "desc" : "asc");
-    return `/informes?${params.toString()}`;
-  };
 
   const chips = [
     sp.branch ? { texto: `Rama: ${label(BRANCH, sp.branch)}`, clave: "branch" } : null,
@@ -206,6 +216,40 @@ export default async function InformesPage({
   const normasOrden = [...informe.leyes].sort((a, b) =>
     sort === "m-normas" ? (a.veces - b.veces) * factor : b.veces - a.veces,
   );
+
+  // Resto de tablas del informe: sin clave propia se conserva el orden
+  // natural (por recuento) de cada una.
+  const comparacionOrden = [...comparacion].sort((a, b) => {
+    if (sort === "c-metrica") return cmpTexto(a.nombre, b.nombre);
+    if (sort === "c-a") return cmpNumero(a.a, b.a);
+    if (sort === "c-b") return cmpNumero(a.b, b.b);
+    if (sort === "c-delta") return cmpNumero(a.a - a.b, b.a - b.b);
+    return 0;
+  });
+  const resOrden = Object.entries(informe.porResultado).sort((a, b) => {
+    if (sort === "res-resultado") return cmpTexto(label(OUTCOME, a[0]), label(OUTCOME, b[0]));
+    if (sort === "res-casos") return cmpNumero(a[1], b[1]);
+    return b[1] - a[1];
+  });
+  const ramOrden = Object.entries(informe.porRama).sort((a, b) => {
+    if (sort === "rama-nombre") return cmpTexto(label(BRANCH, a[0]), label(BRANCH, b[0]));
+    if (sort === "rama-casos") return cmpNumero(a[1], b[1]);
+    return b[1] - a[1];
+  });
+  const alertasOrden = [...alertasPeriodo].sort((a, b) => {
+    if (sort === "a-norma") return cmpTexto(`${a.norma} ${a.titulo}`, `${b.norma} ${b.titulo}`);
+    if (sort === "a-casos") return cmpNumero(a.casos.length, b.casos.length);
+    return 0;
+  });
+  const frasesMatrizOrden = [...matrizFrases].sort((a, b) => {
+    if (sort === "f-frase") return cmpTexto(a.frase, b.frase);
+    if (sort === "f-total") return cmpNumero(a.total, b.total);
+    if (esPeriodoFrases) {
+      const periodo = sort.slice("f-p:".length);
+      return cmpNumero(a.celdas[periodo]?.n ?? -1, b.celdas[periodo]?.n ?? -1);
+    }
+    return 0;
+  });
 
   const resumenPeriodo = [
     `Informe MantiJudicial ${desde} → ${hasta}`,
@@ -365,14 +409,45 @@ export default async function InformesPage({
         <table>
           <thead>
             <tr>
-              <th>Métrica</th>
-              <th style={{ textAlign: "right" }}>A</th>
-              <th style={{ textAlign: "right" }}>B</th>
-              <th style={{ textAlign: "right" }}>Δ</th>
+              <SortTh
+                path="/informes"
+                sortKey="c-metrica"
+                current={sort}
+                dir={dir}
+                label="Métrica"
+                base={baseInf}
+              />
+              <SortTh
+                path="/informes"
+                sortKey="c-a"
+                current={sort}
+                dir={dir}
+                label="A"
+                base={baseInf}
+                style={{ textAlign: "right" }}
+              />
+              <SortTh
+                path="/informes"
+                sortKey="c-b"
+                current={sort}
+                dir={dir}
+                label="B"
+                base={baseInf}
+                style={{ textAlign: "right" }}
+              />
+              <SortTh
+                path="/informes"
+                sortKey="c-delta"
+                current={sort}
+                dir={dir}
+                label="Δ"
+                base={baseInf}
+                style={{ textAlign: "right" }}
+              />
             </tr>
           </thead>
           <tbody>
-            {comparacion.map((fila) => {
+            {comparacionOrden.map((fila) => {
               const delta = fila.a - fila.b;
               return (
                 <tr key={fila.nombre}>
@@ -397,21 +472,51 @@ export default async function InformesPage({
         <table>
           <thead>
             <tr>
-              <th>Resultado</th>
-              <th>Casos</th>
+              <SortTh
+                path="/informes"
+                sortKey="res-resultado"
+                current={sort}
+                dir={dir}
+                label="Resultado"
+                base={baseInf}
+              />
+              <SortTh
+                path="/informes"
+                sortKey="res-casos"
+                current={sort}
+                dir={dir}
+                label="Casos"
+                base={baseInf}
+              />
               <th style={{ width: 160 }}>Proporción</th>
-              <th>Rama</th>
-              <th>Casos</th>
+              <SortTh
+                path="/informes"
+                sortKey="rama-nombre"
+                current={sort}
+                dir={dir}
+                label="Rama"
+                base={baseInf}
+              />
+              <SortTh
+                path="/informes"
+                sortKey="rama-casos"
+                current={sort}
+                dir={dir}
+                label="Casos"
+                base={baseInf}
+              />
               <th style={{ width: 160 }}>Proporción</th>
             </tr>
           </thead>
           <tbody>
             {(() => {
-              const res = Object.entries(informe.porResultado).sort((a, b) => b[1] - a[1]);
-              const ram = Object.entries(informe.porRama).sort((a, b) => b[1] - a[1]);
+              const res = resOrden;
+              const ram = ramOrden;
               const filas = Math.max(res.length, ram.length);
-              const maxRes = res[0]?.[1] ?? 1;
-              const maxRam = ram[0]?.[1] ?? 1;
+              // El máximo va aparte: al ordenar por nombre, la primera fila
+              // ya no es la de más casos y la barra se desbordaría.
+              const maxRes = res.reduce((max, [, n]) => Math.max(max, n), 1);
+              const maxRam = ram.reduce((max, [, n]) => Math.max(max, n), 1);
               return Array.from({ length: filas }, (_, index) => {
                 const r = res[index];
                 const m = ram[index];
@@ -441,13 +546,27 @@ export default async function InformesPage({
           <table>
             <thead>
               <tr>
-                <th>Norma y artículo</th>
+                <SortTh
+                  path="/informes"
+                  sortKey="a-norma"
+                  current={sort}
+                  dir={dir}
+                  label="Norma y artículo"
+                  base={baseInf}
+                />
                 <th>De qué trata</th>
-                <th>Casos del periodo</th>
+                <SortTh
+                  path="/informes"
+                  sortKey="a-casos"
+                  current={sort}
+                  dir={dir}
+                  label="Casos del periodo"
+                  base={baseInf}
+                />
               </tr>
             </thead>
             <tbody>
-              {alertasPeriodo.map((alerta) => (
+              {alertasOrden.map((alerta) => (
                 <tr key={`${alerta.boe_id}-${alerta.block_id}`}>
                   <td className="small">
                     <strong>
@@ -557,17 +676,39 @@ export default async function InformesPage({
           <table>
             <thead>
               <tr>
-                <th>Frase</th>
+                <SortTh
+                  path="/informes"
+                  sortKey="f-frase"
+                  current={sort}
+                  dir={dir}
+                  label="Frase"
+                  base={baseInf}
+                />
                 {informe.periodos.map((periodo) => (
-                  <th key={periodo} style={{ textAlign: "right" }}>
-                    {periodo}
-                  </th>
+                  <SortTh
+                    key={periodo}
+                    path="/informes"
+                    sortKey={`f-p:${periodo}`}
+                    current={sort}
+                    dir={dir}
+                    label={periodo}
+                    base={baseInf}
+                    style={{ textAlign: "right" }}
+                  />
                 ))}
-                <th style={{ textAlign: "right" }}>Total</th>
+                <SortTh
+                  path="/informes"
+                  sortKey="f-total"
+                  current={sort}
+                  dir={dir}
+                  label="Total"
+                  base={baseInf}
+                  style={{ textAlign: "right" }}
+                />
               </tr>
             </thead>
             <tbody>
-              {matrizFrases.map((fila) => (
+              {frasesMatrizOrden.map((fila) => (
                 <tr key={fila.frase}>
                   <td className="small">«{cortar(fila.frase, 90)}»</td>
                   {informe.periodos.map((periodo) => {
@@ -672,15 +813,32 @@ export default async function InformesPage({
           <table>
             <thead>
               <tr>
-                <th style={{ width: 100 }}>
-                  <Link href={conOrden("fecha")}>Fecha</Link>
-                </th>
-                <th>
-                  <Link href={conOrden("caso")}>Caso</Link>
-                </th>
-                <th style={{ width: 150 }}>
-                  <Link href={conOrden("resultado")}>Resultado</Link>
-                </th>
+                <SortTh
+                  path="/informes"
+                  sortKey="fecha"
+                  current={sort}
+                  dir={dir}
+                  label="Fecha"
+                  base={baseInf}
+                  style={{ width: 100 }}
+                />
+                <SortTh
+                  path="/informes"
+                  sortKey="caso"
+                  current={sort}
+                  dir={dir}
+                  label="Caso"
+                  base={baseInf}
+                />
+                <SortTh
+                  path="/informes"
+                  sortKey="resultado"
+                  current={sort}
+                  dir={dir}
+                  label="Resultado"
+                  base={baseInf}
+                  style={{ width: 150 }}
+                />
               </tr>
             </thead>
             <tbody>

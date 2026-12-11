@@ -3,16 +3,34 @@ import { canViewCase, contextoVisibilidad } from "@/lib/auth";
 import { getEvolucion, getTema } from "@/lib/dataset";
 import { OUTCOME, label } from "@/lib/labels";
 import { OutcomeBadge } from "@/lib/ui";
+import { SortTh } from "@/lib/sort-th";
 
 export const dynamic = "force-dynamic";
 
 export default async function CompararTemasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ a?: string; b?: string }>;
+  searchParams: Promise<{ a?: string; b?: string; sort?: string; dir?: string }>;
 }) {
   const { actor, orgId, grants } = await contextoVisibilidad();
   const sp = await searchParams;
+  const sortBruto = sp.sort ?? "";
+  const sort = ["t-metrica", "t-a", "t-b"].includes(sortBruto) ? sortBruto : "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (x: string, y: string) => x.localeCompare(y, "es") * factor;
+  const cmpNumero = (x: number, y: number) => (x - y) * factor;
+  // Las columnas A y B mezclan cifras y fechas ("12" vs "2026-04-07"): si
+  // las dos se pueden leer como número se ordenan como número, si no como
+  // texto (las fechas ISO quedan en orden cronológico).
+  const cmpValor = (x: string, y: string) => {
+    const nx = Number(x);
+    const ny = Number(y);
+    if (x.trim() !== "" && y.trim() !== "" && Number.isFinite(nx) && Number.isFinite(ny)) {
+      return cmpNumero(nx, ny);
+    }
+    return cmpTexto(x, y);
+  };
   const puedeVer = (caseId: string) => canViewCase(actor, caseId, orgId, grants);
 
   const todos = (await getEvolucion())
@@ -60,6 +78,13 @@ export default async function CompararTemasPage({
       { metrica: "Normas citadas", a: String(normas(fichaA)), b: String(normas(fichaB)) },
     );
   }
+
+  const filasOrden = [...filas].sort((x, y) => {
+    if (sort === "t-metrica") return cmpTexto(x.metrica, y.metrica);
+    if (sort === "t-a") return cmpValor(x.a, y.a);
+    if (sort === "t-b") return cmpValor(x.b, y.b);
+    return 0;
+  });
 
   return (
     <>
@@ -132,13 +157,36 @@ export default async function CompararTemasPage({
           <table>
             <thead>
               <tr>
-                <th>Métrica</th>
-                <th style={{ textAlign: "right" }}>Tema A</th>
-                <th style={{ textAlign: "right" }}>Tema B</th>
+                <SortTh
+                  path="/temas/comparar"
+                  sortKey="t-metrica"
+                  current={sort}
+                  dir={dir}
+                  label="Métrica"
+                  base={{ a, b }}
+                />
+                <SortTh
+                  path="/temas/comparar"
+                  sortKey="t-a"
+                  current={sort}
+                  dir={dir}
+                  label="Tema A"
+                  base={{ a, b }}
+                  style={{ textAlign: "right" }}
+                />
+                <SortTh
+                  path="/temas/comparar"
+                  sortKey="t-b"
+                  current={sort}
+                  dir={dir}
+                  label="Tema B"
+                  base={{ a, b }}
+                  style={{ textAlign: "right" }}
+                />
               </tr>
             </thead>
             <tbody>
-              {filas.map((fila) => (
+              {filasOrden.map((fila) => (
                 <tr key={fila.metrica}>
                   <td className="small">{fila.metrica}</td>
                   <td className="small" style={{ textAlign: "right" }}>

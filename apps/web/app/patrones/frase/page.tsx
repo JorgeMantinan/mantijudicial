@@ -4,6 +4,7 @@ import { canViewCase, contextoVisibilidad } from "@/lib/auth";
 import { filtrarFrasesDelTema, getGruposFrases, listCases } from "@/lib/dataset";
 import { BRANCH, INSTANCE, OUTCOME, label } from "@/lib/labels";
 import { OutcomeBadge } from "@/lib/ui";
+import { SortTh } from "@/lib/sort-th";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,17 @@ export const dynamic = "force-dynamic";
 export default async function FrasePage({
   searchParams,
 }: {
-  searchParams: Promise<{ e?: string }>;
+  searchParams: Promise<{ e?: string; sort?: string; dir?: string }>;
 }) {
   const { actor, orgId, grants } = await contextoVisibilidad();
   const sp = await searchParams;
+  const sortBruto = sp.sort ?? "";
+  const claves = ["ins-instancia", "ins-dmdte", "ins-dmddo", "ins-parcial", "cas-caso", "cas-asunto", "cas-resultado"];
+  const sort = claves.includes(sortBruto) ? sortBruto : "";
+  const dir = sp.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
+  const cmpNumero = (a: number, b: number) => (a - b) * factor;
   const ejemplo = (sp.e ?? "").trim();
   if (!ejemplo) redirect("/patterns");
 
@@ -37,6 +45,22 @@ export default async function FrasePage({
   const [grupo] = filtrarFrasesDelTema([bruto], visibles, 1);
   if (!grupo) redirect("/patterns");
   const casos = grupo.casos;
+  // Los enlaces de orden conservan el ejemplo (es el único filtro de la
+  // ficha): sin él, ordenar devolvería a /patterns.
+  const baseFrase = { e: ejemplo };
+  const instanciasOrden = [...grupo.instancias].sort((a, b) => {
+    if (sort === "ins-instancia") return cmpTexto(a.instancia, b.instancia);
+    if (sort === "ins-dmdte") return cmpNumero(a.demandante, b.demandante);
+    if (sort === "ins-dmddo") return cmpNumero(a.demandado, b.demandado);
+    if (sort === "ins-parcial") return cmpNumero(a.parcial, b.parcial);
+    return 0;
+  });
+  const casosOrden = [...casos].sort((a, b) => {
+    if (sort === "cas-caso") return cmpTexto(a.caseId, b.caseId);
+    if (sort === "cas-asunto") return cmpTexto(a.headline, b.headline);
+    if (sort === "cas-resultado") return cmpTexto(a.outcome, b.outcome);
+    return 0;
+  });
 
   return (
     <>
@@ -78,14 +102,42 @@ export default async function FrasePage({
           <table>
             <thead>
               <tr>
-                <th>Instancia</th>
-                <th>Favor demandante</th>
-                <th>Favor demandado</th>
-                <th>Parcial</th>
+                <SortTh
+                  path="/patrones/frase"
+                  sortKey="ins-instancia"
+                  current={sort}
+                  dir={dir}
+                  label="Instancia"
+                  base={baseFrase}
+                />
+                <SortTh
+                  path="/patrones/frase"
+                  sortKey="ins-dmdte"
+                  current={sort}
+                  dir={dir}
+                  label="Favor demandante"
+                  base={baseFrase}
+                />
+                <SortTh
+                  path="/patrones/frase"
+                  sortKey="ins-dmddo"
+                  current={sort}
+                  dir={dir}
+                  label="Favor demandado"
+                  base={baseFrase}
+                />
+                <SortTh
+                  path="/patrones/frase"
+                  sortKey="ins-parcial"
+                  current={sort}
+                  dir={dir}
+                  label="Parcial"
+                  base={baseFrase}
+                />
               </tr>
             </thead>
             <tbody>
-              {grupo.instancias.map((instancia) => (
+              {instanciasOrden.map((instancia) => (
                 <tr key={instancia.instancia}>
                   <td className="small">{label(INSTANCE, instancia.instancia)}</td>
                   <td>{instancia.demandante}</td>
@@ -103,13 +155,36 @@ export default async function FrasePage({
         <table>
           <thead>
             <tr>
-              <th style={{ width: 90 }}>Caso</th>
-              <th>Asunto</th>
-              <th style={{ width: 150 }}>Resultado</th>
+              <SortTh
+                path="/patrones/frase"
+                sortKey="cas-caso"
+                current={sort}
+                dir={dir}
+                label="Caso"
+                base={baseFrase}
+                style={{ width: 90 }}
+              />
+              <SortTh
+                path="/patrones/frase"
+                sortKey="cas-asunto"
+                current={sort}
+                dir={dir}
+                label="Asunto"
+                base={baseFrase}
+              />
+              <SortTh
+                path="/patrones/frase"
+                sortKey="cas-resultado"
+                current={sort}
+                dir={dir}
+                label="Resultado"
+                base={baseFrase}
+                style={{ width: 150 }}
+              />
             </tr>
           </thead>
           <tbody>
-            {casos.map((caso) => (
+            {casosOrden.map((caso) => (
               <tr key={caso.caseId}>
                 <td className="mono small">
                   <Link href={`/cases/${caso.caseId}`}>{caso.caseId.replace("case_", "")}</Link>

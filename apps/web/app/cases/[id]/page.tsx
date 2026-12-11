@@ -29,6 +29,7 @@ import {
   label,
 } from "@/lib/labels";
 import { OutcomeBadge } from "@/lib/ui";
+import { SortTh } from "@/lib/sort-th";
 import { ReviewForm } from "./review-form";
 import { ArchiveButton } from "./archive-button";
 import { CopyButton } from "@/components/copy-button";
@@ -49,7 +50,7 @@ export default async function CaseDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tipo?: string }>;
+  searchParams: Promise<{ tipo?: string; sort?: string; dir?: string }>;
 }) {
   const { id } = await params;
   if (!/^case_\d{6}$/.test(id)) notFound();
@@ -57,10 +58,50 @@ export default async function CaseDetailPage({
   if (!canViewCase(actor, id, orgId, grants)) redirect("/cases");
   const detail = await getCase(id);
   if (!detail) notFound();
-  const tipoParam = ((await searchParams).tipo ?? "").toUpperCase();
+  const paramsFicha = await searchParams;
+  const tipoParam = (paramsFicha.tipo ?? "").toUpperCase();
   const tipoActivo = ["RECURSO_CASACION", "ALEGACIONES", "OPOSICION"].includes(tipoParam)
     ? tipoParam
     : "RECURSO_CASACION";
+  // Orden de las tablas de la ficha: los enlaces conservan el tipo de escrito
+  // activo (baseFicha), que es el único filtro con URL de esta página.
+  const sortBruto = paramsFicha.sort ?? "";
+  const clavesFicha = [
+    "pa-parte",
+    "pa-lado",
+    "pa-tipo",
+    "pr-pretension",
+    "pr-pide",
+    "pr-resultado",
+    "cr-fecha",
+    "cr-tipo",
+    "ar-lado",
+    "ar-tipo",
+    "ar-argumento",
+    "ar-base",
+    "ar-aceptacion",
+    "ci-cita",
+    "ci-corpus",
+    "do-cita",
+    "do-fecha",
+    "do-papel",
+    "do-corpus",
+    "le-cita",
+    "le-norma",
+    "le-articulo",
+    "le-verificacion",
+    "vi-articulo",
+    "vi-norma",
+    "vi-sentencia",
+    "vi-actual",
+    "ac-cuando",
+    "ac-quien",
+    "ac-que",
+  ];
+  const sort = clavesFicha.includes(sortBruto) ? sortBruto : "";
+  const dir = paramsFicha.dir === "desc" ? "desc" : "asc";
+  const factor = dir === "desc" ? -1 : 1;
+  const cmpTexto = (a: string, b: string) => a.localeCompare(b, "es") * factor;
 
   const [laws, similar, vias, comparisons, identity, grantStore, golden, sentencias, vigencias, escritoRecurso, reviewStats, actividadCaso, doctrina, clientes] =
     await Promise.all([
@@ -175,6 +216,84 @@ export default async function CaseDetailPage({
     huecosVias.length > 0 ||
     comprobarBorrador.length > 0 ||
     huecosComparaciones > 0;
+
+  // Orden de cada tabla de la ficha (?sort=…&dir=…): sin clave propia la
+  // tabla se queda en el orden del corpus.
+  const baseFicha = { tipo: tipoParam };
+  const partesOrden = [...detail.parties].sort((a, b) => {
+    if (sort === "pa-parte") return cmpTexto(a.name ?? "", b.name ?? "");
+    if (sort === "pa-lado") return cmpTexto(label(SIDE, a.side), label(SIDE, b.side));
+    if (sort === "pa-tipo") return cmpTexto(label(KIND, a.kind), label(KIND, b.kind));
+    return 0;
+  });
+  const pretensionesOrden = [...detail.claims].sort((a, b) => {
+    if (sort === "pr-pretension") return cmpTexto(a.description ?? "", b.description ?? "");
+    if (sort === "pr-pide") return cmpTexto(a.claimant ?? "", b.claimant ?? "");
+    if (sort === "pr-resultado") {
+      return cmpTexto(label(CLAIM_OUTCOME, a.outcome), label(CLAIM_OUTCOME, b.outcome));
+    }
+    return 0;
+  });
+  const cronologiaOrden = [...detail.timeline].sort((a, b) => {
+    if (sort === "cr-fecha") return cmpTexto(a.date ?? "", b.date ?? "");
+    if (sort === "cr-tipo") return cmpTexto(label(EVENT, a.event_type), label(EVENT, b.event_type));
+    return 0;
+  });
+  const argumentosOrden = [...detail.arguments].sort((a, b) => {
+    if (sort === "ar-lado") return cmpTexto(label(SIDE, a.side), label(SIDE, b.side));
+    if (sort === "ar-tipo") return cmpTexto(label(ARG_TYPE, a.type), label(ARG_TYPE, b.type));
+    if (sort === "ar-argumento") return cmpTexto(a.description ?? "", b.description ?? "");
+    if (sort === "ar-base") return cmpTexto(a.legal_basis ?? "", b.legal_basis ?? "");
+    if (sort === "ar-aceptacion") {
+      return cmpTexto(label(ARG_OUTCOME, a.outcome), label(ARG_OUTCOME, b.outcome));
+    }
+    return 0;
+  });
+  const sentenciasOrden = [...sentencias].sort((a, b) => {
+    if (sort === "ci-cita") return cmpTexto(a.raw, b.raw);
+    if (sort === "ci-corpus") return cmpTexto(String(a.enCorpus), String(b.enCorpus));
+    return 0;
+  });
+  const doctrinaOrden = [...doctrina].sort((a, b) => {
+    if (sort === "do-cita") return cmpTexto(a.ref, b.ref);
+    if (sort === "do-fecha") return cmpTexto(a.date ?? "", b.date ?? "");
+    if (sort === "do-papel") {
+      return cmpTexto(PAPELES[a.role] ?? a.role, PAPELES[b.role] ?? b.role);
+    }
+    if (sort === "do-corpus") return cmpTexto(String(a.enCorpus), String(b.enCorpus));
+    return 0;
+  });
+  const leyesOrden = [...detail.lawRefs].sort((a, b) => {
+    if (sort === "le-cita") return cmpTexto(a.norma ?? "", b.norma ?? "");
+    if (sort === "le-norma") {
+      return cmpTexto(
+        lawTitles.get(a.boe_id ?? "") ?? a.boe_id ?? "",
+        lawTitles.get(b.boe_id ?? "") ?? b.boe_id ?? "",
+      );
+    }
+    if (sort === "le-articulo") return cmpTexto(a.article_raw ?? "", b.article_raw ?? "");
+    if (sort === "le-verificacion") {
+      return cmpTexto(label(LAW_STATUS, a.status), label(LAW_STATUS, b.status));
+    }
+    return 0;
+  });
+  const vigenciasOrden = [...vigencias].sort((a, b) => {
+    if (sort === "vi-articulo") return cmpTexto(String(a.article), String(b.article));
+    if (sort === "vi-norma") return cmpTexto(a.norma, b.norma);
+    if (sort === "vi-sentencia") {
+      return cmpTexto(a.version_en_sentencia ?? "", b.version_en_sentencia ?? "");
+    }
+    if (sort === "vi-actual") return cmpTexto(a.version_actual ?? "", b.version_actual ?? "");
+    return 0;
+  });
+  const actividadOrden = [...actividadCaso].sort((a, b) => {
+    if (sort === "ac-cuando") return cmpTexto(a.at ?? "", b.at ?? "");
+    if (sort === "ac-quien") {
+      return cmpTexto(userLabels.get(a.actor) ?? a.actor, userLabels.get(b.actor) ?? b.actor);
+    }
+    if (sort === "ac-que") return cmpTexto(label(AUDIT, a.action), label(AUDIT, b.action));
+    return 0;
+  });
 
   return (
     <>
@@ -624,15 +743,15 @@ export default async function CaseDetailPage({
         <table>
           <thead>
             <tr>
-              <th>Parte</th>
-              <th>Lado</th>
-              <th>Tipo</th>
+              <SortTh path={`/cases/${id}`} sortKey="pa-parte" current={sort} dir={dir} label="Parte" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="pa-lado" current={sort} dir={dir} label="Lado" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="pa-tipo" current={sort} dir={dir} label="Tipo" base={baseFicha} />
               <th>Representación</th>
               <th>Consumidor</th>
             </tr>
           </thead>
           <tbody>
-            {detail.parties.map((party) => (
+            {partesOrden.map((party) => (
               <tr key={party.party_id}>
                 <td>{party.name}</td>
                 <td className="small" title={party.side}>
@@ -654,14 +773,14 @@ export default async function CaseDetailPage({
         <table>
           <thead>
             <tr>
-              <th>Pretensión</th>
-              <th>Pide</th>
-              <th>Resultado</th>
+              <SortTh path={`/cases/${id}`} sortKey="pr-pretension" current={sort} dir={dir} label="Pretensión" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="pr-pide" current={sort} dir={dir} label="Pide" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="pr-resultado" current={sort} dir={dir} label="Resultado" base={baseFicha} />
               <th>Alcance</th>
             </tr>
           </thead>
           <tbody>
-            {detail.claims.map((claim) => (
+            {pretensionesOrden.map((claim) => (
               <tr key={claim.claim_id}>
                 <td className="small">{claim.description}</td>
                 <td className="small">{claim.claimant}</td>
@@ -699,13 +818,13 @@ export default async function CaseDetailPage({
         <table>
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Tipo</th>
+              <SortTh path={`/cases/${id}`} sortKey="cr-fecha" current={sort} dir={dir} label="Fecha" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="cr-tipo" current={sort} dir={dir} label="Tipo" base={baseFicha} />
               <th>Evento</th>
             </tr>
           </thead>
           <tbody>
-            {detail.timeline.map((event) => (
+            {cronologiaOrden.map((event) => (
               <tr key={event.event_id}>
                 <td className="mono small">{event.date}</td>
                 <td className="small" title={event.event_type}>
@@ -723,15 +842,15 @@ export default async function CaseDetailPage({
         <table>
           <thead>
             <tr>
-              <th>Lado</th>
-              <th>Tipo</th>
-              <th>Argumento</th>
-              <th>Base legal</th>
-              <th>Aceptación</th>
+              <SortTh path={`/cases/${id}`} sortKey="ar-lado" current={sort} dir={dir} label="Lado" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="ar-tipo" current={sort} dir={dir} label="Tipo" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="ar-argumento" current={sort} dir={dir} label="Argumento" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="ar-base" current={sort} dir={dir} label="Base legal" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="ar-aceptacion" current={sort} dir={dir} label="Aceptación" base={baseFicha} />
             </tr>
           </thead>
           <tbody>
-            {detail.arguments.map((argument) => (
+            {argumentosOrden.map((argument) => (
               <tr key={argument.argument_id}>
                 <td className="small" title={argument.side}>
                   {label(SIDE, argument.side)}
@@ -1093,12 +1212,12 @@ export default async function CaseDetailPage({
           <table>
             <thead>
               <tr>
-                <th>Cita</th>
-                <th>¿La tienes?</th>
+                <SortTh path={`/cases/${id}`} sortKey="ci-cita" current={sort} dir={dir} label="Cita" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="ci-corpus" current={sort} dir={dir} label="¿La tienes?" base={baseFicha} />
               </tr>
             </thead>
             <tbody>
-              {sentencias.map((item) => (
+              {sentenciasOrden.map((item) => (
                 <tr key={`${item.roj}-${item.raw.slice(0, 24)}`}>
                   <td className="small">
                     <strong>{item.raw}</strong>
@@ -1132,14 +1251,14 @@ export default async function CaseDetailPage({
           <table>
             <thead>
               <tr>
-                <th>Cita</th>
-                <th style={{ width: 110 }}>Fecha</th>
-                <th>Papel en el asunto</th>
-                <th>¿En tu corpus?</th>
+                <SortTh path={`/cases/${id}`} sortKey="do-cita" current={sort} dir={dir} label="Cita" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="do-fecha" current={sort} dir={dir} label="Fecha" base={baseFicha} style={{ width: 110 }} />
+                <SortTh path={`/cases/${id}`} sortKey="do-papel" current={sort} dir={dir} label="Papel en el asunto" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="do-corpus" current={sort} dir={dir} label="¿En tu corpus?" base={baseFicha} />
               </tr>
             </thead>
             <tbody>
-              {doctrina.map((cita) => (
+              {doctrinaOrden.map((cita) => (
                 <tr key={cita.ref}>
                   <td className="small">
                     <strong>{cita.ref}</strong>
@@ -1170,14 +1289,14 @@ export default async function CaseDetailPage({
         <table>
           <thead>
             <tr>
-              <th>Cita</th>
-              <th>Norma</th>
-              <th>Artículo</th>
-              <th>Verificación</th>
+              <SortTh path={`/cases/${id}`} sortKey="le-cita" current={sort} dir={dir} label="Cita" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="le-norma" current={sort} dir={dir} label="Norma" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="le-articulo" current={sort} dir={dir} label="Artículo" base={baseFicha} />
+              <SortTh path={`/cases/${id}`} sortKey="le-verificacion" current={sort} dir={dir} label="Verificación" base={baseFicha} />
             </tr>
           </thead>
           <tbody>
-            {detail.lawRefs.map((ref, index) => {
+            {leyesOrden.map((ref, index) => {
               const first = ref.articles?.[0];
               const href =
                 ref.boe_id && first?.block_id
@@ -1237,14 +1356,14 @@ export default async function CaseDetailPage({
           <table>
             <thead>
               <tr>
-                <th>Artículo</th>
-                <th>Norma</th>
-                <th>En la sentencia</th>
-                <th>Versión actual</th>
+                <SortTh path={`/cases/${id}`} sortKey="vi-articulo" current={sort} dir={dir} label="Artículo" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="vi-norma" current={sort} dir={dir} label="Norma" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="vi-sentencia" current={sort} dir={dir} label="En la sentencia" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="vi-actual" current={sort} dir={dir} label="Versión actual" base={baseFicha} />
               </tr>
             </thead>
             <tbody>
-              {vigencias.map((item) => (
+              {vigenciasOrden.map((item) => (
                 <tr key={`${item.boe_id}-${item.block_id}`}>
                   <td className="mono small">
                     art. {item.article}
@@ -1289,13 +1408,13 @@ export default async function CaseDetailPage({
           <table>
             <thead>
               <tr>
-                <th style={{ width: 170 }}>Cuándo</th>
-                <th>Quién</th>
-                <th>Qué</th>
+                <SortTh path={`/cases/${id}`} sortKey="ac-cuando" current={sort} dir={dir} label="Cuándo" base={baseFicha} style={{ width: 170 }} />
+                <SortTh path={`/cases/${id}`} sortKey="ac-quien" current={sort} dir={dir} label="Quién" base={baseFicha} />
+                <SortTh path={`/cases/${id}`} sortKey="ac-que" current={sort} dir={dir} label="Qué" base={baseFicha} />
               </tr>
             </thead>
             <tbody>
-              {actividadCaso.map((entrada, index) => (
+              {actividadOrden.map((entrada, index) => (
                 <tr key={`${entrada.at}-${index}`}>
                   <td className="small mono">
                     {entrada.at ? new Date(entrada.at).toLocaleString("es-ES") : "—"}
