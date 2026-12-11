@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { getCalidadCorpus, getCostesIA, getEvalReport, getSistemaInfo } from "@/lib/dataset";
-import { ultimasMediciones } from "@/lib/timings";
+import { resumenPorRuta, ultimasMediciones } from "@/lib/timings";
 import { SortTh } from "@/lib/sort-th";
 import { LAW_STATUS, QUOTE, label } from "@/lib/labels";
 
@@ -96,6 +96,16 @@ export default async function EvalPage({
       if (sortKey === "cam-total") return cmpNumero(a.total, b.total);
       return 0;
     });
+  // Tiempo por página (esta sesión); sin clave se respeta el orden por
+  // defecto del agregado (las páginas más visitadas primero).
+  const tiemposOrden = [...resumenPorRuta()].sort((a, b) => {
+    if (sortKey === "t-ruta") return cmpTexto(a.ruta, b.ruta);
+    if (sortKey === "t-n") return cmpNumero(a.n, b.n);
+    if (sortKey === "t-media") return cmpNumero(a.media, b.media);
+    if (sortKey === "t-p95") return cmpNumero(a.p95, b.p95);
+    if (sortKey === "t-max") return cmpNumero(a.max, b.max);
+    return 0;
+  });
 
   return (
     <article className="print-sheet">
@@ -330,25 +340,80 @@ export default async function EvalPage({
       </div>
 
       <div className="section">
-        <h2>Tiempos de render (esta sesión)</h2>
+        <h2>Tiempo de página (esta sesión)</h2>
         <p className="small muted">
-          Preámbulo del layout raíz del servidor (antes de que la página empiece a renderizar;
-          no incluye los datos). Solo memoria: se borran al reiniciar.
+          Medido en el servidor al cerrar cada petición: datos + render de la página completa
+          (antes solo se medía el preámbulo del layout). Los ids se agrupan por patrón
+          (<span className="mono">/cases/case_XXXXXX</span>). Solo memoria: se borran al reiniciar.
         </p>
-        {mediciones.length === 0 ? (
+        {tiemposOrden.length === 0 ? (
           <p className="small">Sin mediciones todavía: recarga un par de páginas.</p>
         ) : (
-          <table>
-            <tbody>
-              {mediciones.map((medicion) => (
-                <tr key={`${medicion.at}-${medicion.ms}`}>
-                  <td className="mono small">{new Date(medicion.at).toLocaleTimeString("es-ES")}</td>
-                  <td className="small">layout</td>
-                  <td style={{ textAlign: "right" }}>{medicion.ms} ms</td>
+          <>
+            <table>
+              <thead>
+                <tr>
+                  <SortTh path="/eval" sortKey="t-ruta" current={sortKey} dir={dir} label="Página" />
+                  <SortTh path="/eval" sortKey="t-n" current={sortKey} dir={dir} label="Peticiones" />
+                  <SortTh
+                    path="/eval"
+                    sortKey="t-media"
+                    current={sortKey}
+                    dir={dir}
+                    label="Media"
+                    style={{ textAlign: "right" }}
+                  />
+                  <SortTh
+                    path="/eval"
+                    sortKey="t-p95"
+                    current={sortKey}
+                    dir={dir}
+                    label="p95"
+                    style={{ textAlign: "right" }}
+                  />
+                  <SortTh
+                    path="/eval"
+                    sortKey="t-max"
+                    current={sortKey}
+                    dir={dir}
+                    label="Máx"
+                    style={{ textAlign: "right" }}
+                  />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tiemposOrden.map((item) => (
+                  <tr key={item.ruta}>
+                    <td className="mono small">{item.ruta}</td>
+                    <td>{item.n}</td>
+                    <td style={{ textAlign: "right" }}>{item.media} ms</td>
+                    <td style={{ textAlign: "right" }}>{item.p95} ms</td>
+                    <td style={{ textAlign: "right" }}>{item.max} ms</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <h3>Últimas mediciones</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Cuándo</th>
+                  <th>Página</th>
+                  <th style={{ textAlign: "right" }}>ms</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mediciones.map((medicion) => (
+                  <tr key={`${medicion.at}-${medicion.ms}-${medicion.ruta}`}>
+                    <td className="mono small">{new Date(medicion.at).toLocaleTimeString("es-ES")}</td>
+                    <td className="mono small">{medicion.ruta}</td>
+                    <td style={{ textAlign: "right" }}>{medicion.ms} ms</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
       </div>
 

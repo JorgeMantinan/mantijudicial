@@ -56,6 +56,9 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
+  // La ruta real de la petición, para que el layout raíz pueda medir y
+  // clasificar el tiempo de cada página en /eval.
+  requestHeaders.set("x-ruta", pathname);
 
   const hasSession = Boolean(request.cookies.get("mj_session")?.value);
   if (!isPublic && !hasSession) {

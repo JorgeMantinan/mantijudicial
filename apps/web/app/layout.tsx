@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { canViewCase, defaultOrgId, getActor } from "@/lib/auth";
 import { getReviewStats } from "@/lib/dataset";
-import { registrarRender } from "@/lib/timings";
+import { registrarPagina } from "@/lib/timings";
 import { NavLinks } from "@/components/nav-links";
 import { Shortcuts } from "@/components/shortcuts";
 import paquete from "../package.json";
@@ -39,7 +40,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const inicio = performance.now();
   const cuerpo = await Promise.resolve(children);
   const store = await cookies();
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const cabeceras = await headers();
+  const nonce = cabeceras.get("x-nonce") ?? undefined;
+  const ruta = cabeceras.get("x-ruta") ?? "(desconocida)";
   const authenticated = Boolean(store.get("mj_session")?.value);
   const actor = authenticated ? await getActor() : null;
   const orgId = actor ? await defaultOrgId() : null;
@@ -54,7 +57,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     item.href === "/review" && pending > 0 ? { ...item, badge: pending } : item,
   );
   if (actor?.role === "ORG_ADMIN") items.push({ href: "/users", label: "Usuarios" });
-  registrarRender(performance.now() - inicio);
+  // Se cierra cuando la respuesta ya está enviada: el tiempo recoge la
+  // página completa (datos + render), no solo este preámbulo del layout.
+  after(() => registrarPagina(performance.now() - inicio, ruta));
 
   return (
     <html lang="es">
