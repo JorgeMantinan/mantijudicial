@@ -117,11 +117,22 @@ artículos, imposible de verificar si la cita es correcta.
 
 ### 2.4 Procedencia y revisión
 
-Todo está marcado `AI_EXTRACTED` sin:
+Todo estaba marcado `AI_EXTRACTED` sin:
 
 - estado de revisión del abogado (REVIEWED / MODIFIED / REJECTED);
 - modelo, versión de prompt y fecha de la extracción;
 - ground truth / golden set con el que medir la calidad de extracción.
+
+**Estado (2026-12-11): los tres resueltos.**
+
+- Revisión: `structured/review.json` con `review.status` → **80/80 REVIEWED**
+  (evidencia por caso en `scripts/sprint/informe-revision.mjs`).
+- Procedencia: bloque `extraction` (proveedor, modelo, `prompt_version`,
+  `generated_at`) → **80/80** en `/eval`. Los tokens no los publica el
+  proveedor `opencode` (suscripción): se cuentan aparte (1/80) en lugar de
+  dar la procedencia por incompleta.
+- Golden set: `cases/golden.json` con 79 entradas (78 confirmadas) y
+  `pnpm eval` → **355/355 campos OK**.
 
 ---
 
