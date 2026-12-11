@@ -7,6 +7,10 @@ const BLOQUES: Array<{ titulo: string; puntos: Array<{ texto: string; href?: str
   {
     titulo: "Ahora mismo",
     puntos: [
+      { texto: "Frases candidatas del corpus buscables (filtro en la búsqueda).", href: "/search" },
+      { texto: "Tablas ordenables en portada, patrones, plazos, informes, temas y ficha.", href: "/patterns" },
+      { texto: "Tiempo de página con histórico: media, p95 y máximo por ruta.", href: "/eval" },
+      { texto: "Dossier con el tipo de escrito activo (casación, alegaciones u oposición)." },
       { texto: "Secciones plegables en la ficha (comparaciones, leyes citadas, trazabilidad)." },
       { texto: "Comparación de periodos en el informe, con delta.", href: "/informes" },
       { texto: "Calidad del corpus (PDF sin texto, stale, sin revisar).", href: "/eval" },

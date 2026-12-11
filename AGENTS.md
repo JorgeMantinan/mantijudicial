@@ -22,6 +22,9 @@ pnpm test                     # vitest: pipeline/lib/*.test.ts + apps/web/lib/*.
 pnpm --dir apps/web build     # build de producción (next está solo en apps/web)
 pnpm web                      # next dev en :3000
 pnpm web:build / web:start
+pnpm mfa                      # código TOTP de admin para entrar en local
+                              #   (espera ventana fresca; caduca en 30 s y
+                              #   solo sirve una vez — solo para uso local)
 ```
 
 CI: `.github/workflows/ci.yml` (push y PR a `main`) con **pnpm 11.8 + Node 24**

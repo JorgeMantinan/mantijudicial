@@ -19,6 +19,7 @@
     "web": "pnpm --dir apps/web dev",
     "web:build": "pnpm --dir apps/web build",
     "web:start": "pnpm --dir apps/web start",
+  "mfa": "node node_modules/tsx/dist/cli.mjs scripts/totp-code.mjs",
     "audit:failed": "tsx pipeline/audit_failed.ts",
     "ingest": "tsx pipeline/09_ingest.ts",
     "vias": "tsx pipeline/10_vias.ts",
