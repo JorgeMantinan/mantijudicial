@@ -1,16 +1,47 @@
-import { buildIndex, search, type SearchDoc, type SearchHit } from "@pipeline/search";
+import {
+  buildIndexPorLotes,
+  search,
+  type IndexData,
+  type SearchDoc,
+  type SearchHit,
+} from "@pipeline/search";
 import { docsDeFrases } from "@pipeline/frases_docs";
 import { caseNames, getCase, getLaw, listLaws, section } from "./dataset-base";
 
-const INDEX_TTL_MS = 30_000;
+/** Caducidad del índice en memoria. El corpus solo cambia cuando se lanza el
+ * pipeline a mano, así que reconstruir cada 30 s solo costaba I/O: ~82 MB de
+ * normas + 1.100 ficheros de casos (≈2 s) y, en esa ventana, las peticiones
+ * se retrasaban hasta ~1,2 s esperando el disco. Con 10 min el rebuild pasa a
+ * ser un evento raro (y el de arranque ya lo hace `warmSearchIndex`). */
+const INDEX_TTL_MS = 600_000;
 
-let searchDocs: { docs: SearchDoc[]; index: ReturnType<typeof buildIndex>; at: number } | null = null;
+let searchDocs: { docs: SearchDoc[]; index: IndexData; at: number } | null = null;
 let reconstruyendoIndice = false;
 
 async function construirIndice(): Promise<void> {
+  const t0 = performance.now();
+  // Watchdog: mide el retraso máximo del event loop mientras se construye.
+  let ultimo = t0;
+  let maxRetraso = 0;
+  const testigo = setInterval(() => {
+    const ahora = performance.now();
+    maxRetraso = Math.max(maxRetraso, ahora - ultimo - 20);
+    ultimo = ahora;
+  }, 20);
   const [caseDocs, articleDocs] = await Promise.all([loadCaseDocs(), loadArticleDocs()]);
+  const t1 = performance.now();
   const docs = [...caseDocs, ...articleDocs];
-  searchDocs = { docs, index: buildIndex(docs), at: Date.now() };
+  // Por lotes: los ~80 MB de artículos tokenizados de golpe bloqueaban el
+  // servidor ~1,4 s y en ese lapso se quedaba parada cualquier petición.
+  const index = await buildIndexPorLotes(docs);
+  const t2 = performance.now();
+  clearInterval(testigo);
+  // Una línea por rebuild (como mucho cada 10 min): si `retraso máx` vuelve a
+  // subir, el problema está en el build y no en el disco.
+  console.log(
+    `[indice] load ${Math.round(t1 - t0)} ms · build ${Math.round(t2 - t1)} ms · docs ${docs.length} · retraso máx event loop ${Math.round(maxRetraso)} ms`,
+  );
+  searchDocs = { docs, index, at: Date.now() };
 }
 
 /** Reconstruye en segundo plano: quien pide búsqueda mientras tanto se sirve
@@ -35,7 +66,7 @@ export function warmSearchIndex(): void {
   programarReconstruccion();
 }
 
-async function getIndex(): Promise<{ docs: SearchDoc[]; index: ReturnType<typeof buildIndex> }> {
+async function getIndex(): Promise<{ docs: SearchDoc[]; index: IndexData }> {
   if (searchDocs && Date.now() - searchDocs.at < INDEX_TTL_MS) {
     return { docs: searchDocs.docs, index: searchDocs.index };
   }

@@ -100,7 +100,7 @@ export interface SearchOptions {
   allow?: (doc: SearchDoc) => boolean;
 }
 
-interface IndexData {
+export interface IndexData {
   docs: Array<{ doc: SearchDoc; length: number }>;
   postings: Map<string, Array<{ doc: number; tf: number }>>;
   docFreq: Map<string, number>;
@@ -165,6 +165,43 @@ export function buildIndex(docs: SearchDoc[]): IndexData {
     indexed.push({ doc, length: tokens.length });
   });
 
+  return { docs: indexed, postings, docFreq, totalLength };
+}
+
+/**
+ * Igual que `buildIndex` pero partido en lotes que ceden el hilo de eventos
+ * entre uno y otro.
+ *
+ * El corpus de artículos son ~80 MB de texto: tokenizarlo de golpe bloquea el
+ * servidor ~1,4 s (medido), y en ese lapso cualquier petición se queda
+ * esperando (le pasó a 1 de cada 60 en las pruebas). Con lotes de ~750 docs
+ * ningún tramo supera decenas de milisegundos y la búsqueda sigue respondiendo
+ * mientras se reconstruye. El resultado es idéntico al síncrono.
+ */
+export async function buildIndexPorLotes(
+  docs: SearchDoc[],
+  porLote = 750,
+): Promise<IndexData> {
+  const postings = new Map<string, Array<{ doc: number; tf: number }>>();
+  const docFreq = new Map<string, number>();
+  const indexed: Array<{ doc: SearchDoc; length: number }> = [];
+  let totalLength = 0;
+
+  for (let inicio = 0; inicio < docs.length; inicio += porLote) {
+    const trozo = buildIndex(docs.slice(inicio, inicio + porLote));
+    const desplazamiento = indexed.length;
+    for (const entrada of trozo.docs) indexed.push(entrada);
+    for (const [token, lista] of trozo.postings) {
+      const actual = postings.get(token) ?? [];
+      for (const posting of lista) actual.push({ doc: posting.doc + desplazamiento, tf: posting.tf });
+      postings.set(token, actual);
+    }
+    for (const [token, n] of trozo.docFreq) docFreq.set(token, (docFreq.get(token) ?? 0) + n);
+    totalLength += trozo.totalLength;
+    if (inicio + porLote < docs.length) {
+      await new Promise((resolver) => setImmediate(resolver));
+    }
+  }
   return { docs: indexed, postings, docFreq, totalLength };
 }
 

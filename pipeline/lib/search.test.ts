@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildIndex, foldPreservingLength, search, tokenize, type SearchDoc } from "./search.js";
+import {
+  buildIndex,
+  buildIndexPorLotes,
+  foldPreservingLength,
+  search,
+  tokenize,
+  type SearchDoc,
+} from "./search.js";
 
 function doc(overrides: Partial<SearchDoc>): SearchDoc {
   return {
@@ -105,5 +112,39 @@ describe("search", () => {
 
   it("devuelve vacío sin términos indexables", () => {
     expect(search(index, "el de la")).toEqual([]);
+  });
+});
+
+describe("buildIndexPorLotes", () => {
+  it("construye exactamente el mismo índice que buildIndex", async () => {
+    const sincrono = buildIndex(CORPUS);
+    const porLotes = await buildIndexPorLotes(CORPUS, 2); // 4 docs → 2 lotes
+
+    expect(porLotes.totalLength).toBe(sincrono.totalLength);
+    expect(porLotes.docs.map((entrada) => entrada.doc.id)).toEqual(
+      sincrono.docs.map((entrada) => entrada.doc.id),
+    );
+    expect(porLotes.docs.map((entrada) => entrada.length)).toEqual(
+      sincrono.docs.map((entrada) => entrada.length),
+    );
+    expect([...porLotes.postings.keys()].sort()).toEqual([...sincrono.postings.keys()].sort());
+    for (const [token, lista] of sincrono.postings) {
+      expect(porLotes.postings.get(token), `postings del token «${token}»`).toEqual(lista);
+    }
+    expect(Object.fromEntries(porLotes.docFreq)).toEqual(Object.fromEntries(sincrono.docFreq));
+  });
+
+  it("busca igual con el índice partido en lotes de uno", async () => {
+    const porLotes = await buildIndexPorLotes(CORPUS, 1);
+    const hits = search(porLotes, "cláusula suelo nulidad");
+    expect(hits[0]?.id).toBe("case_000034");
+    expect(hits[0]?.matchedTerms).toEqual(expect.arrayContaining(["clausula", "suelo"]));
+  });
+
+  it("con la lista vacía devuelve un índice vacío", async () => {
+    const vacio = await buildIndexPorLotes([], 10);
+    expect(vacio.docs).toEqual([]);
+    expect(vacio.postings.size).toBe(0);
+    expect(vacio.totalLength).toBe(0);
   });
 });
