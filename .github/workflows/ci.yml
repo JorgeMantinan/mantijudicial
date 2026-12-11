@@ -17,16 +17,16 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           # Fijada a la versión de local (el lockfile es de pnpm 11.8). Con
           # `version: 11` el runner se llevaba la última (11.29), que exige
           # Node ≥22.13 y reventaba el setup con Node 20 (faltaba node:sqlite).
           version: 11.8.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Misma mayor que en local: el typecheck, los tests y el build se
           # verifican con la versión con la que se desarrolla.
