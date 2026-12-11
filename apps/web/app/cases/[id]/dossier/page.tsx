@@ -4,13 +4,14 @@ import { PrintButton } from "@/components/print-button";
 import { Sumario } from "@/components/sumario";
 import { InternoToggle } from "./interno-toggle";
 import { canViewCase, loadIdentity, contextoVisibilidad } from "@/lib/auth";
-import { getAuditoria, getCase, getEscrito, getVias, getVigenciaChecks, listLaws } from "@/lib/dataset";
+import { getAuditoria, getCase, getEscritoTipo, getVias, getVigenciaChecks, listLaws } from "@/lib/dataset";
 import { fechaEs } from "@/lib/texto";
 import {
   ARG_OUTCOME,
   AUDIT,
   BRANCH,
   CLAIM_OUTCOME,
+  ESCRITO_TIPO,
   INSTANCE,
   KIND,
   OUTCOME,
@@ -26,11 +27,25 @@ export default async function DossierPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ interno?: string }>;
+  searchParams: Promise<{ interno?: string; tipo?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const interno = sp.interno === "1";
+  // Mismo selector de tipo de escrito que la ficha: el dossier interno
+  // comprueba el borrador que se está mirando, no siempre el de casación.
+  const tipoParam = (sp.tipo ?? "").toUpperCase();
+  const tipoActivo = ["RECURSO_CASACION", "ALEGACIONES", "OPOSICION"].includes(tipoParam)
+    ? tipoParam
+    : "RECURSO_CASACION";
+  // Enlaces de cambio de tipo conservando la versión interna del dossier.
+  const enlaceTipo = (tipo: string): string => {
+    const p = new URLSearchParams();
+    if (tipo !== "RECURSO_CASACION") p.set("tipo", tipo.toLowerCase());
+    if (interno) p.set("interno", "1");
+    const qs = p.toString();
+    return `/cases/${id}/dossier${qs ? `?${qs}` : ""}`;
+  };
   if (!/^case_\d{6}$/.test(id)) notFound();
   const { actor, orgId, grants } = await contextoVisibilidad();
   if (!canViewCase(actor, id, orgId, grants)) redirect("/cases");
@@ -43,7 +58,7 @@ export default async function DossierPage({
     listLaws(),
     loadIdentity(),
     getVigenciaChecks(id),
-    getEscrito(id),
+    getEscritoTipo(id, tipoActivo),
     getAuditoria(15, id),
   ]);
   const despacho = identity.listFirms().find((firm) => firm.id === orgId)?.name ?? "";
@@ -195,7 +210,24 @@ export default async function DossierPage({
             Esta sección solo está en la versión interna del dossier (no se enseña al cliente).
           </p>
 
-          <h3>Comprobaciones del borrador de escrito</h3>
+          <h3>
+            Comprobaciones del borrador de escrito ·{" "}
+            {label(ESCRITO_TIPO, escrito?.report.tipo ?? tipoActivo)}
+          </h3>
+          <p className="small no-print">
+            Tipo:{" "}
+            {["RECURSO_CASACION", "ALEGACIONES", "OPOSICION"].map((tipo, indice) => (
+              <span key={tipo}>
+                {indice > 0 ? " · " : ""}
+                <Link
+                  href={enlaceTipo(tipo)}
+                  className={tipo === tipoActivo ? "badge ok" : "badge"}
+                >
+                  {label(ESCRITO_TIPO, tipo)}
+                </Link>
+              </span>
+            ))}
+          </p>
           {(escrito?.report.comprobar_antes?.length ?? 0) > 0 ? (
             <ul className="small">
               {escrito!.report.comprobar_antes!.map((item) => (
@@ -203,7 +235,9 @@ export default async function DossierPage({
               ))}
             </ul>
           ) : (
-            <p className="small muted">Sin borrador generado todavía para este caso.</p>
+            <p className="small muted">
+              Sin borrador de {label(ESCRITO_TIPO, tipoActivo)} generado todavía para este caso.
+            </p>
           )}
 
           <h3>Huecos del expediente (según las vías)</h3>
