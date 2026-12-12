@@ -116,6 +116,18 @@ export async function getEscritoTipo(
   return readJson<EscritoFile>(path.join(repoRoot(), "cases", caseId, "structured", nombre));
 }
 
+/** Texto plano del borrador (el `.txt` que escribe el pipeline): es lo que
+ * se empaqueta en el `.docx` de descarga. */
+export async function getEscritoTexto(caseId: string, tipo: string): Promise<string | null> {
+  if (!/^case_\d{6}$/.test(caseId)) return null;
+  const nombre = tipo === "RECURSO_CASACION" ? "escrito.txt" : `escrito_${tipo.toLowerCase()}.txt`;
+  try {
+    return await fs.readFile(path.join(repoRoot(), "cases", caseId, "structured", nombre), "utf8");
+  } catch {
+    return null;
+  }
+}
+
 /** Frases candidatas del sprint (structured/frases_candidatas.json). */
 export async function getFrasesCandidatas(caseId: string): Promise<FraseCandidata[]> {
   if (!/^case_\d{6}$/.test(caseId)) return [];

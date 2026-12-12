@@ -1119,6 +1119,13 @@ export default async function CaseDetailPage({
             )}
           </p>
 
+          <p className="small no-print">
+            <a href={`/api/export/escrito?case=${id}&tipo=${escrito.report.tipo.toLowerCase()}`}>
+              Descargar el borrador en .docx
+            </a>{" "}
+            — se abre en Word editable; revísalo antes de usarlo.
+          </p>
+
           <p>
             <strong>{label(ESCRITO_TIPO, escrito.report.tipo)}</strong> · {escrito.report.asunto}
           </p>
