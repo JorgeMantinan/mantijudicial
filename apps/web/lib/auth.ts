@@ -118,7 +118,12 @@ export async function filtrarCasos(
   },
 ): Promise<CaseListItem[]> {
   const [casos, clientesMap] = await Promise.all([
-    listCases({ branch: filtros.branch, outcome: filtros.outcome, q: filtros.q }),
+    listCases({
+      branch: filtros.branch,
+      outcome: filtros.outcome,
+      q: filtros.q,
+      archivados: filtros.archivados,
+    }),
     filtros.cliente ? getClientes() : Promise.resolve({} as Record<string, string>),
   ]);
   return casos

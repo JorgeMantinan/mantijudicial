@@ -95,7 +95,17 @@ function formatGroup(group: { key: string; cases: number; distribution: { counts
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
-  const caseNames = (await fs.readdir(CASES_DIR)).filter((name) => name.startsWith("case_")).sort();
+  const nombres = (await fs.readdir(CASES_DIR)).filter((name) => name.startsWith("case_")).sort();
+  // Los archivados quedan fuera de los patrones (mismo criterio que la web:
+  // un caso oculto no debe inflar los recuentos).
+  const caseNames: string[] = [];
+  for (const name of nombres) {
+    const archivado = await fs
+      .access(path.join(CASES_DIR, name, "archived.flag"))
+      .then(() => true)
+      .catch(() => false);
+    if (!archivado) caseNames.push(name);
+  }
 
   const signals: CaseSignals[] = [];
   for (const caseName of caseNames) {

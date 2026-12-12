@@ -6,7 +6,7 @@ import {
   type SearchHit,
 } from "@pipeline/search";
 import { docsDeFrases } from "@pipeline/frases_docs";
-import { caseNames, getCase, getLaw, listLaws, section } from "./dataset-base";
+import { caseNames, getCase, getLaw, isArchived, listLaws, section } from "./dataset-base";
 
 /** Caducidad del índice en memoria. El corpus solo cambia cuando se lanza el
  * pipeline a mano, así que reconstruir cada 30 s solo costaba I/O: ~82 MB de
@@ -179,6 +179,9 @@ async function loadCaseDocs(): Promise<SearchDoc[]> {
   const docs: SearchDoc[] = [];
   const names = await caseNames();
   for (const name of names) {
+    // El caso archivado no se indexa: no aparece en la búsqueda ni en los
+    // "casos parecidos".
+    if (await isArchived(name)) continue;
     const review = await section<{ extraction?: { validation?: string } }>(name, "review.json");
     if (review?.extraction?.validation !== "OK") continue;
     const summary = await section<{

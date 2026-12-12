@@ -120,9 +120,14 @@ export async function listCases(filters: {
   branch?: string;
   outcome?: string;
   q?: string;
+  /** Los archivados quedan FUERA por defecto: solo la pantalla /cases con la
+   * casilla «mostrar archivados» (y su CSV) los piden. Así la portada, los
+   * informes, los patrones y la búsqueda dejan de contarlos. */
+  archivados?: boolean;
 } = {}): Promise<CaseListItem[]> {
   const todos = await listarTodos();
   return todos.filter((item) => {
+    if (!filters.archivados && item.archived) return false;
     if (filters.branch && item.branch !== filters.branch) return false;
     if (filters.outcome && item.outcome !== filters.outcome) return false;
     if (filters.q) {
@@ -239,6 +244,8 @@ export async function getEvolucion(): Promise<EvolucionTema[]> {
   >();
 
   for (const caseId of caseNames) {
+    // Los archivados no alimentan evolución, temas ni alertas.
+    if (await isArchived(caseId)) continue;
     const [meta, reasoning, classification, outcome, summary] = await Promise.all([
       readFirstJson<{ resolution_date?: string }>(path.join(repoRoot(), "cases", caseId, "metadata")),
       section<{ holdings?: Array<{ topic?: string; statement?: string; doctrine?: string }> }>(

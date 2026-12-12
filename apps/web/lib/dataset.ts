@@ -7,6 +7,7 @@ import {
   type CaseListItem,
   type EvolucionTema,
   getEvolucion,
+  isArchived,
   listCases,
   listLaws,
   readJson,
@@ -906,15 +907,23 @@ export interface Duplicado {
   casos: string[];
 }
 
-/** Mismo ROJ o ECLI en más de un caso: posible PDF repetido en el corpus. */
+/** Mismo ROJ o ECLI en más de un caso: posible PDF repetido en el corpus.
+ * Los archivados no cuentan: si un duplicado ya está archivado, la alerta
+ * está resuelta. */
 export async function getDuplicados(): Promise<Duplicado[]> {
   const manifest = await readJson<{
     entries?: Array<{ caseDir: string; pdf: { roj: string | null; ecli: string | null } }>;
   }>(path.join(repoRoot(), "cases", "manifest.json"));
 
+  const entradas: Array<{ caseDir: string; pdf: { roj: string | null; ecli: string | null } }> = [];
+  for (const entry of manifest?.entries ?? []) {
+    if (await isArchived(entry.caseDir)) continue;
+    entradas.push(entry);
+  }
+
   const porRojo = new Map<string, string[]>();
   const porEcli = new Map<string, string[]>();
-  for (const entry of manifest?.entries ?? []) {
+  for (const entry of entradas) {
     if (entry.pdf.roj) porRojo.set(entry.pdf.roj, [...(porRojo.get(entry.pdf.roj) ?? []), entry.caseDir]);
     if (entry.pdf.ecli && entry.pdf.ecli !== "UNKNOWN") {
       porEcli.set(entry.pdf.ecli, [...(porEcli.get(entry.pdf.ecli) ?? []), entry.caseDir]);
