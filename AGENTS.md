@@ -25,6 +25,9 @@ pnpm web:build / web:start
 pnpm mfa                      # código TOTP de admin para entrar en local
                               #   (espera ventana fresca; caduca en 30 s y
                               #   solo sirve una vez — solo para uso local)
+powershell -File scripts\tunel.ps1   # web + túnel público temporal de
+                              #   Cloudflare (URL nueva en cada ejecución;
+                              #   Ctrl+C lo para todo)
 ```
 
 CI: `.github/workflows/ci.yml` (push y PR a `main`) con **pnpm 11.8 + Node 24**

@@ -14,6 +14,27 @@ Supabase queda pendiente hasta que tengas cupo: la identidad corre hoy en
 | Vercel | **no usar** | serverless: sin disco, ficheros de solo escritura y sin procesos largos |
 | Supabase (identidad SQL + RLS) | pendiente (sin cupo) | hoy la identidad va en JSON sobre el disco, que funciona igual |
 
+## Opción A0 — probar desde fuera sin desplegar nada (túnel)
+
+Para ver la web desde otro equipo o el móvil sin sacar nada de tu máquina:
+
+```powershell
+pnpm web:build                        # una vez, y cada vez que cambie código
+powershell -File scripts\tunel.ps1    # web en :3230 + túnel público
+```
+
+El script arranca la web (build de producción) y la publica con un **túnel
+temporal de Cloudflare** (sin cuenta ni registro): la URL sale por pantalla
+(`https://….trycloudflare.com`). **Solo vive mientras el script esté abierto**
+y cada ejecución da una URL distinta. Detrás está el login normal (admin con
+MFA, límite de intentos, permiso por caso), pero recuerda que es una **URL
+pública**: si la vas a compartir, cambia antes las contraseñas de demo
+(`ana`/`carlos`) y, si puedes, cierra el túnel cuando no lo uses.
+
+Variante privada (solo tus dispositivos, nada expuesto a internet):
+Tailscale — `winget install tailscale.tailscale`, `tailscale up` y entras por
+la IP `100.x.y.z:3230` de la máquina.
+
 ## Pasos en Render (proyecto "MantiJudicial")
 
 1. https://dashboard.render.com → proyecto **MantiJudicial** → **New + → Blueprint**
