@@ -16,9 +16,21 @@ import { caseNames, getCase, getLaw, listLaws, section } from "./dataset-base";
 const INDEX_TTL_MS = 600_000;
 
 let searchDocs: { docs: SearchDoc[]; index: IndexData; at: number } | null = null;
-let reconstruyendoIndice = false;
+/** Build en curso: sirve para no lanzar dos a la vez (el calentamiento del
+ * arranque y la primera petición llegaban juntas y construían el doble). */
+let construccionEnCurso: Promise<void> | null = null;
 
-async function construirIndice(): Promise<void> {
+function construirIndice(): Promise<void> {
+  if (construccionEnCurso) return construccionEnCurso;
+  const promesa = construirIndiceInterno();
+  construccionEnCurso = promesa;
+  void promesa.finally(() => {
+    if (construccionEnCurso === promesa) construccionEnCurso = null;
+  });
+  return promesa;
+}
+
+async function construirIndiceInterno(): Promise<void> {
   const t0 = performance.now();
   // Watchdog: mide el retraso máximo del event loop mientras se construye.
   let ultimo = t0;
@@ -45,24 +57,21 @@ async function construirIndice(): Promise<void> {
 }
 
 /** Reconstruye en segundo plano: quien pide búsqueda mientras tanto se sirve
- * con el índice anterior en lugar de pagar ~3 s (2,5 s bloqueando el event
- * loop) dentro de su propia petición. */
+ * con el índice anterior en lugar de pagar la construcción dentro de su
+ * propia petición. */
 function programarReconstruccion(): void {
-  if (reconstruyendoIndice) return;
-  reconstruyendoIndice = true;
+  if (construccionEnCurso) return;
   setTimeout(() => {
-    construirIndice()
-      .catch((error) => console.error("No se pudo reconstruir el índice:", error))
-      .finally(() => {
-        reconstruyendoIndice = false;
-      });
+    construirIndice().catch((error) =>
+      console.error("No se pudo reconstruir el índice:", error),
+    );
   }, 0);
 }
 
 /** Precarga del índice al arrancar (instrumentation.ts) para que la primera
  * petición de búsqueda no pague la construcción. */
 export function warmSearchIndex(): void {
-  if (searchDocs || reconstruyendoIndice) return;
+  if (searchDocs || construccionEnCurso) return;
   programarReconstruccion();
 }
 

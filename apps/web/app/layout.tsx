@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { canViewCase, defaultOrgId, getActor } from "@/lib/auth";
-import { getReviewStats } from "@/lib/dataset";
+import { getReviewStats, warmSearchIndex } from "@/lib/dataset";
 import { cargarHistorial, registrarPagina } from "@/lib/timings";
 import { NavLinks } from "@/components/nav-links";
 import { Shortcuts } from "@/components/shortcuts";
@@ -42,6 +42,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // la primera petición tras un reinicio tiene que verlo cargado (si no, esa
   // petición enseñaba la tabla vacía).
   await cargarHistorial();
+  // Calentamiento del índice de búsqueda en la MISMA instancia de módulo que
+  // las páginas: si se dejaba en instrumentation.ts (bundle aparte), el
+  // calentamiento no servía y el índice se construía dos veces.
+  warmSearchIndex();
   const cuerpo = await Promise.resolve(children);
   const store = await cookies();
   const cabeceras = await headers();
