@@ -37,5 +37,8 @@ if (fresco) {
 }
 
 const restantes = Math.ceil((30_000 - (Date.now() % 30_000)) / 1000);
-process.stderr.write(`válido ${restantes} s · caduca y no se reutiliza\n`);
+// Solo en uso interactivo: el smoke captura la salida y esta línea le sobra.
+if (soloSecret.length === 0) {
+  process.stderr.write(`válido ${restantes} s · caduca y no se reutiliza\n`);
+}
 console.log(totp(secret));
