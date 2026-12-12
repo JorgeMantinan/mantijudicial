@@ -31,7 +31,8 @@ export default async function PrintCasePage({ params }: { params: Promise<{ id: 
     <article className="print-sheet">
       <p className="small muted no-print">
         <Link href={`/cases/${id}`}>← Volver a la ficha</Link> ·{" "}
-        <a href={`/api/export?resource=${id}`}>descargar JSON</a>
+        <a href={`/api/export?resource=${id}`}>descargar JSON</a> ·{" "}
+        <a href={`/api/export/escrito?case=${id}`}>descargar el borrador en .docx</a>
       </p>
 
       <h1 style={{ marginTop: 0 }}>{detail.headline}</h1>
