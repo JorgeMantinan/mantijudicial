@@ -70,9 +70,30 @@ try {
   }
 } catch { $codigo = "" }
 
+# Credenciales de demo: solo en data/credenciales-demo.txt (repo PRIVADO
+# mantijudicial-data). En este repo —público— no deben aparecer claves en
+# claro: el smoke las lee de ahí.
+$credPath = Join-Path $root "data\credenciales-demo.txt"
+$cred = @{}
+if (Test-Path $credPath) {
+  foreach ($linea in Get-Content $credPath -Encoding UTF8) {
+    $limpia = $linea.Trim()
+    if ($limpia -and -not $limpia.StartsWith("#") -and $limpia.Contains("=")) {
+      $partes = $limpia -split "=", 2
+      $cred[$partes[0].Trim()] = $partes[1].Trim()
+    }
+  }
+}
+$passAdmin = $cred["admin@local.test"]
+$passCarlos = $cred["carlos@local.test"]
+if (-not $passAdmin -or -not $passCarlos) {
+  Write-Output "  FALLO falta data/credenciales-demo.txt (está en el repo privado mantijudicial-data)"
+  exit 1
+}
+
 try {
-  $bodyLogin = '{\"email\":\"admin@local.test\",\"password\":\"mantijudicial\"}'
-  if ($codigo) { $bodyLogin = '{\"email\":\"admin@local.test\",\"password\":\"mantijudicial\",\"code\":\"' + $codigo + '\"}' }
+  $bodyLogin = '{\"email\":\"admin@local.test\",\"password\":\"' + $passAdmin + '\"}'
+  if ($codigo) { $bodyLogin = '{\"email\":\"admin@local.test\",\"password\":\"' + $passAdmin + '\",\"code\":\"' + $codigo + '\"}' }
   $login = curl.exe -s -c $jarA -X POST "$base/api/auth/login" -H "Content-Type: application/json" -d $bodyLogin
   Check "login admin" ($login -match '"ok":true')
 
@@ -122,7 +143,7 @@ try {
   Check ("csv informe (" + ($filas.Count - 1) + " filas)") ($filas.Count -gt 1)
 
   $login2 = curl.exe -s -c $jarC -X POST "$base/api/auth/login" -H "Content-Type: application/json" `
-    -d '{\"email\":\"carlos@local.test\",\"password\":\"carlos-12345\"}'
+    -d ('{\"email\":\"carlos@local.test\",\"password\":\"' + $passCarlos + '\"}')
   Check "login carlos" ($login2 -match '"ok":true')
 
   foreach ($ruta in @("/evolucion", "/patterns", "/alertas", "/review", "/informes?desde=2026-01-01&hasta=2026-12-31")) {

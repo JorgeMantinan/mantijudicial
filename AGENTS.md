@@ -105,13 +105,20 @@ Casos concretos: `pnpm eval -- --show`, `pnpm compare -- --a=case_000034`,
 
 ```powershell
 pnpm exec next start -p 3230   # desde apps/web (o pnpm --dir apps/web start)
-curl -s -c jar.txt -X POST http://localhost:3230/api/auth/login -H "Content-Type: application/json" -d '{\"email\":\"admin@local.test\",\"password\":\"mantijudicial\"}'
+# la contraseña está en data/credenciales-demo.txt (repo privado)
+$pass = ((Get-Content data\credenciales-demo.txt | Where-Object { $_ -like "admin@local.test=*" }) -split "=", 2)[1]
+curl -s -c jar.txt -X POST http://localhost:3230/api/auth/login -H "Content-Type: application/json" -d ('{\"email\":\"admin@local.test\",\"password\":\"' + $pass + '\"}')
 curl -s -b jar.txt http://localhost:3230/ruta
 ```
 
-Credenciales demo: `admin@local.test`/`mantijudicial` (ORG_ADMIN),
-`ana@local.test`/`ana-12345` y `carlos@local.test`/`carlos-12345` (LAWYER;
-carlos está en **Despacho_B**, sirve para probar el aislamiento).
+Credenciales demo: en **`data/credenciales-demo.txt`** (repo privado
+`mantijudicial-data`; **nunca** en este repo, que es público — hasta el
+2026-12-12 estuvieron aquí en claro). Son `admin@local.test` (ORG_ADMIN,
+con MFA: el código se saca con `pnpm mfa`), `ana@local.test` y
+`carlos@local.test` (LAWYER; carlos está en **Despacho_B**, sirve para
+probar el aislamiento). Rotadas el 2026-12-12 con
+`pnpm seed -- --reset-password=… --reset-email=…`; el smoke las lee del
+mismo fichero.
 
 ## Trampas conocidas (Windows / PowerShell 5.1)
 
