@@ -48,6 +48,11 @@ Los 80 casos tienen `metadata/`; **79/80 tienen también `structured/`**
 que no se reintenta sin permiso nuevo. El índice maestro (manifest) sí existe:
 `pipeline/lib/manifest.ts`, con `sha256` del PDF y estado `enriched` por caso.
 
+> **Actualizado (2026-12-12)**: los **80 tienen `structured/`** (el
+> `case_000056` se completó el 2026-11-22) y ese caso está **archivado** desde
+> el 2026-12-09 por ser duplicado de `case_000007`, así que en las listas y el
+> CSV salen **79 visibles**.
+
 ### 1.4 Muestra pequeña y concentrada
 
 - 79/80 casos enriquecidos y ya **no** son 100% CONTRACTUAL, pero la rama
@@ -303,10 +308,14 @@ revisadas manualmente) y tests de extracción.
 
 - Renombrar `CASE-000001` → `JD-000001` en el momento de migrar a BD.
 - Unificar nombres de ficheros de metadata.
-- `extracted/judgment.txt` planificado en la guía y nunca creado.
+- ~~`extracted/judgment.txt` planificado en la guía y nunca creado~~ ✅
+  existe desde la fase de extracción: lo usan el matcher de citas, las
+  frases candidatas y la verificación de siglas (2026-12-12).
 - ~~Sin manifest maestro~~ ✅ hecho: `pipeline/lib/manifest.ts` (hash y estado
   por caso).
-- Sin `verification/review.json` (revisión de firmeza y datos de ficha).
+- ~~Sin `verification/review.json`~~ ✅ la revisión vive hoy en
+  `structured/review.json` (80/80 REVIEWED con evidencia por caso; la
+  carpeta `verification/` del diseño original no hizo falta).
 - Codificación: los JSON están bien en UTF-8 (la corrupción visible en
   PowerShell 5.1 es solo de consola); usar siempre UTF-8 sin BOM y leer con
   `Read`/`cat` adecuados.
