@@ -167,7 +167,7 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   **Histórico persistido** en `data/rendimiento.json` (fuera de git): se carga
   en el layout *antes* de renderizar los hijos (si no, la primera petición
   tras un reinicio enseñaba la tabla vacía) y se escribe diferido cada 30 s
-  con tope de 3.000 mediciones. Ojo: `instrumentation.ts` corre en otra
+  con tope de 10.000 mediciones (ampliado el 2026-12-12). Ojo: `instrumentation.ts` corre en otra
   instancia de módulo que el bundle de las páginas, allí no sirve.
 - **Dossier con el tipo de escrito activo**: `?tipo=` igual que la ficha, con
   selector que conserva la versión interna (`interno=1`) y el tipo pintado en
@@ -201,6 +201,11 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   p95 13 ms, máximo **679 ms** (era 1.439).
 - **Higiene de sesiones**: 81 → 9 (poda de las de más de 24 h; copia previa
   `mantijudicial-20261212-145215.zip`). Smoke completo **32/32**.
+- **Ampliación del 12-12**: el **.docx también se descarga desde el dossier**
+  (con el tipo activo), el **histórico de rendimiento sube a 10.000
+  mediciones** y los **3 pares de duplicados quedan confirmados** (mismo
+  ECLI/ROJ/fecha; texto idéntico en `010/012` y `011/057`, y en `033/041`
+  solo16 caracteres distintos por corte de línea → mismo documento).
 - Cifras: **365 tests**, golden 355/355, cruce 79/79, frases 607.
 
 ## Pendientes / ideas no hechas
@@ -221,10 +226,19 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   `zlib.crc32`), **`pnpm mfa`** para el código TOTP local, índice de
   búsqueda construido **por lotes** (bloqueo del event loop 1,4 s → 105 ms)
   con TTL de 10 min, y **poda de sesiones** (81 → 9).
-- [ ] Siguientes candidatos: métricas de rendimiento con histórico más
-  largo (hoy 3.000 mediciones), exportación de los escritos en más páginas
-  y validación de los 3 pares de duplicados (`010/012`, `011/057`,
-  `033/041`).
+- [x] Hechos el 2026-12-12 (continuación): **.docx también desde el
+  dossier**, **histórico de rendimiento a 10.000 mediciones** y **los 3
+  pares de duplicados confirmados** (mismo ECLI/ROJ/fecha; texto idéntico en
+  `010/012` y `011/057`, y en `033/041` solo 16 caracteres distintos, todos
+  por corte de línea). Queda **tu clic** en `/alertas` → «duplicados» para
+  archivar uno de cada par (o que yo lo haga: bajaría el CSV de casos de 79
+  a 76 y habría que mover el umbral del smoke).
+- [ ] `case_000032` en el golden set: **se queda sin confirmar a propósito**
+  (protocolo de `.opencode/skills/golden-set`: si el fallo no resuelve la
+  casación no se confirma — «no entráramos a resolver los recursos de
+  casación»); la justificación ya está en las `notes` de `golden.json`.
+- [ ] Siguientes candidatos: export .docx en `print` y comparaciones, y
+  ampliar el histórico por ruta si el de 10.000 se queda corto.
 
 ## Mapa rápido
 
