@@ -91,7 +91,7 @@ la lista de pendientes. No hace falta releer el historial.
 ## Estado del proyecto
 
 - Todo verde: `pnpm typecheck` (solo `pipeline/`), `pnpm --dir apps/web exec
-  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (365 tests),
+  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (368 tests),
   `pnpm --dir apps/web exec next build` y `powershell -File scripts\smoke.ps1`
   (32 comprobaciones: rutas, CSV y aislamiento con carlos).
 - `main` al día en GitHub. Ramas: `main` = solo código · `data` = corpus +
@@ -126,7 +126,7 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
 ## Calidad y deuda técnica (2026-10-07, local, sin despliegue)
 
 - **Tests**: +28 en las 7 libs de `pipeline/lib` que no tenían (`boe_api`,
-  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **365**
+  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **368**
   en total (2026-12-10). Ninguna se omitió: `boe_api` se prueba con `fetch`
   falso (sin red) y `paths`/`signals` con un corpus temporal vía
   `MANTIJUDICIAL_ROOT`.
@@ -206,7 +206,7 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   mediciones** y los **3 pares de duplicados quedan confirmados** (mismo
   ECLI/ROJ/fecha; texto idéntico en `010/012` y `011/057`, y en `033/041`
   solo16 caracteres distintos por corte de línea → mismo documento).
-- Cifras: **365 tests**, golden 355/355, cruce 79/79, frases 607.
+- Cifras: **368 tests**, golden 355/355, cruce 79/79, frases 607.
 
 ## Pendientes / ideas no hechas
 
@@ -227,12 +227,16 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   búsqueda construido **por lotes** (bloqueo del event loop 1,4 s → 105 ms)
   con TTL de 10 min, y **poda de sesiones** (81 → 9).
 - [x] Hechos el 2026-12-12 (continuación): **.docx también desde el
-  dossier**, **histórico de rendimiento a 10.000 mediciones** y **los 3
-  pares de duplicados confirmados** (mismo ECLI/ROJ/fecha; texto idéntico en
-  `010/012` y `011/057`, y en `033/041` solo 16 caracteres distintos, todos
-  por corte de línea). Queda **tu clic** en `/alertas` → «duplicados» para
-  archivar uno de cada par (o que yo lo haga: bajaría el CSV de casos de 79
-  a 76 y habría que mover el umbral del smoke).
+  dossier**, **histórico a 10.000 mediciones** y **duplicados archivados**
+  (`010/012`, `011/057`, `033/041` → se queda el de id menor; misma
+  ECLI/ROJ/fecha, texto idéntico en dos y con 16 caracteres de diferencia
+  por corte de línea en el tercero). De paso quedó arreglada una
+  **incoherencia previa del archivado**: antes solo salía de `/cases` y del
+  CSV y los agregados lo seguían contando; ahora `listCases()` los excluye
+  **por defecto** (portada, informes, patrones, evolución, alertas y
+  búsqueda), `getDuplicados` no los suma y el CLI de patrones los salta.
+  Corpus: **80 directorios, 76 visibles** · umbral del smoke 80 → 77 ·
+  `pnpm patterns` regenerado (`cases_analyzed: 76`) · **368 tests**.
 - [ ] `case_000032` en el golden set: **se queda sin confirmar a propósito**
   (protocolo de `.opencode/skills/golden-set`: si el fallo no resuelve la
   casación no se confirma — «no entráramos a resolver los recursos de

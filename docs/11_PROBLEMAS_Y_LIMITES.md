@@ -41,6 +41,14 @@ probable):
 Corpus real: **76 sentencias únicas**. Si no se deduplican, los recuentos de
 patrones quedan inflados artificialmente.
 
+> **Resuelto (2026-12-12)**: los tres pares que quedaban — `010/012`,
+> `011/057` y `033/041` — están **archivados uno de cada par** (el de id
+> mayor, como con `007/056`). Evidencia: mismo ECLI, ROJ y fecha en los tres;
+> texto extraído idéntico en dos de ellos y con solo 16 caracteres de
+> diferencia en el tercero, todos por corte de línea. Resultado: **80
+> directorios, 76 visibles**, y la alerta de duplicados de `/alertas` queda
+> en 0 pares.
+
 ### 1.3 Procesamiento casi completo (79/80)
 
 Los 80 casos tienen `metadata/`; **79/80 tienen también `structured/`**
