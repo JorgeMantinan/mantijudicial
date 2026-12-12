@@ -91,7 +91,7 @@ la lista de pendientes. No hace falta releer el historial.
 ## Estado del proyecto
 
 - Todo verde: `pnpm typecheck` (solo `pipeline/`), `pnpm --dir apps/web exec
-  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (354 tests),
+  tsc --noEmit` (ya con `noUnusedLocals`), `pnpm test` (365 tests),
   `pnpm --dir apps/web exec next build` y `powershell -File scripts\smoke.ps1`
   (32 comprobaciones: rutas, CSV y aislamiento con carlos).
 - `main` al día en GitHub. Ramas: `main` = solo código · `data` = corpus +
@@ -126,7 +126,7 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
 ## Calidad y deuda técnica (2026-10-07, local, sin despliegue)
 
 - **Tests**: +28 en las 7 libs de `pipeline/lib` que no tenían (`boe_api`,
-  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **354**
+  `schema`, `signals`, `siglas`, `prompt`, `paths`, `enrich_schema`) → **365**
   en total (2026-12-10). Ninguna se omitió: `boe_api` se prueba con `fetch`
   falso (sin red) y `paths`/`signals` con un corpus temporal vía
   `MANTIJUDICIAL_ROOT`.
@@ -180,22 +180,51 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
 - Cifras: siglas **987/987 (100 %)**, procedencia **80/80**, golden
   **355/355**, cruce **79/79**, frases **607**, tests **354**.
 
+## Tanda 2026-12-12 — export DOCX, MFA y rendimiento
+
+- **Export DOCX sin dependencias** del borrador: enlace «Descargar el
+  borrador en .docx» en la ficha → `/api/export/escrito?case=…&tipo=…`
+  (RECURSO / ALEGACIONES / OPOSICION, con permiso por caso y 401 sin
+  sesión). El empaquetado es un **ZIP propio** con entradas almacenadas y
+  `zlib.crc32` (`pipeline/lib/docx.ts`): tres partes obligatorias, XML
+  escapado, títulos de sección en negrita, A4 con márgenes de 2,54 cm.
+  Validado con `Expand-Archive` de Windows y con **8 tests** (lector de ZIP,
+  CRC de cada entrada, XML bien formado).
+- **`pnpm mfa`**: código TOTP de admin en un comando (espera ventana fresca;
+  caduca 30 s y solo sirve una vez). `scripts/totp-code.mjs` reescrito y
+  ahora se calla si se le pasa el secreto explícito (salida limpia del smoke).
+- **Rendimiento de la búsqueda**: el índice BM25 se construía de golpe sobre
+  ~82 MB de artículos → **1,4 s de bloqueo** por reconstrucción (1 de cada
+  60 peticiones se paraba). Ahora `buildIndexPorLotes()` (bloqueo máximo
+  **105 ms**, medido con un watchdog de event loop), TTL **30 s → 10 min** y
+  una línea de log por rebuild. Peor caso (arranque en frío): mediana 8 ms,
+  p95 13 ms, máximo **679 ms** (era 1.439).
+- **Higiene de sesiones**: 81 → 9 (poda de las de más de 24 h; copia previa
+  `mantijudicial-20261212-145215.zip`). Smoke completo **32/32**.
+- Cifras: **365 tests**, golden 355/355, cruce 79/79, frases 607.
+
 ## Pendientes / ideas no hechas
 
 - [x] MFA del administrador: **activado y verificado** el 2026-12-09
   (login extremo a extremo con TOTP en el smoke; guía en `/users`).
 - [ ] Supabase (identidad SQL) y embeddings: sin cupo/proveedor → ver `docs/11`.
 - [ ] Despliegue en Render cuando decidas pagar el plan con disco (`docs/12`).
-- [ ] Ideas descartadas por ahora: export DOCX (requiere dependencias), split
-  más fino de `dataset.ts` (ya partido en `dataset-estado.ts`).
+- [ ] Ideas descartadas por ahora: split más fino de `dataset.ts` (ya
+  partido en `dataset-estado.ts`).
 - [x] Hechos el 2026-12-11: **comparar dos temas**, **tablas ordenables**
   (portada, `/patterns`, `/plazos`, `/eval`, `/informes`, `/temas/[topic]`,
   `/temas/comparar`, `/clientes/[nombre]`, `/patrones/frase` y la ficha del
   caso) y **métricas de tiempo por página** en `/eval` (`after()` en el layout
   + cabecera `x-ruta` que pone el proxy, con los ids agrupados por patrón).
-- [ ] Siguientes candidatos: export DOCX, métricas de rendimiento con
-  histórico más largo (hoy 3.000 mediciones) y exportación de los escritos
-  en más páginas.
+- [x] Hechos el 2026-12-12: **export DOCX sin dependencias** del borrador
+  (`/api/export/escrito` → `pipeline/lib/docx.ts`, ZIP propio con
+  `zlib.crc32`), **`pnpm mfa`** para el código TOTP local, índice de
+  búsqueda construido **por lotes** (bloqueo del event loop 1,4 s → 105 ms)
+  con TTL de 10 min, y **poda de sesiones** (81 → 9).
+- [ ] Siguientes candidatos: métricas de rendimiento con histórico más
+  largo (hoy 3.000 mediciones), exportación de los escritos en más páginas
+  y validación de los 3 pares de duplicados (`010/012`, `011/057`,
+  `033/041`).
 
 ## Mapa rápido
 

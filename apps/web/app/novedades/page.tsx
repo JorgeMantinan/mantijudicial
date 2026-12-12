@@ -33,6 +33,7 @@ const BLOQUES: Array<{ titulo: string; puntos: Array<{ texto: string; href?: str
     puntos: [
       { texto: "Informe del periodo imprimible con matriz tema × trimestre.", href: "/informes" },
       { texto: "CSV de casos y de informes (para Excel) con tus filtros.", href: "/cases" },
+      { texto: "Descarga del borrador en .docx editable (sin dependencias externas).", href: "/cases" },
       { texto: "Dossier para el cliente e informe comparativo imprimibles." },
       { texto: "Coste de IA en vivo y calidad del corpus.", href: "/eval" },
     ],
