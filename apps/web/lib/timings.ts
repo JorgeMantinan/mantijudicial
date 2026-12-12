@@ -17,7 +17,7 @@ let historial: Medicion[] = [];
 let historialCargado = false;
 let historialSucio = false;
 let ultimaEscritura = 0;
-const HISTORICO_MAX = 3000;
+const HISTORICO_MAX = 10_000;
 const INTERVALO_ESCRITURA_MS = 30_000;
 
 /** `/cases/case_000034`, `/laws/BOE-A-2000-323` o un tema con espacios no

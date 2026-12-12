@@ -228,6 +228,12 @@ export default async function DossierPage({
               </span>
             ))}
           </p>
+          <p className="small no-print">
+            <a href={`/api/export/escrito?case=${id}&tipo=${tipoActivo}`}>
+              Descargar este borrador en .docx
+            </a>{" "}
+            — se abre en Word editable; revísalo antes de usarlo.
+          </p>
           {(escrito?.report.comprobar_antes?.length ?? 0) > 0 ? (
             <ul className="small">
               {escrito!.report.comprobar_antes!.map((item) => (
