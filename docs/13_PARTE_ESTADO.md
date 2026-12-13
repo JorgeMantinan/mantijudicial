@@ -241,6 +241,11 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   (protocolo de `.opencode/skills/golden-set`: si el fallo no resuelve la
   casación no se confirma — «no entráramos a resolver los recursos de
   casación»); la justificación ya está en las `notes` de `golden.json`.
+- [x] **Plan de migración a la nube** (opción 2): `docs/14_MIGRACION_AWS.md`
+  — por qué Amplify no puede ejecutar la app tal cual (4 bloqueos con los
+  límites oficiales), comparativa Amplify/VM/local/Render, diseño por
+  bloques (córpus→S3, identidad→Postgres, trabajos→cola, subidas→URL
+  firmada), esfuerzo 9-12 días, hitos y criterios de aceptación.
 - [ ] Siguientes candidatos: export .docx en `print` y comparaciones, y
   ampliar el histórico por ruta si el de 10.000 se queda corto.
 
