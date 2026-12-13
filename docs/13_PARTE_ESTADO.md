@@ -246,7 +246,14 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   límites oficiales), comparativa Amplify/VM/local/Render, diseño por
   bloques (córpus→S3, identidad→Postgres, trabajos→cola, subidas→URL
   firmada), esfuerzo 9-12 días, hitos y criterios de aceptación.
-- [ ] Siguientes candidatos: export .docx en `print` y comparaciones, y
+- [x] **Demo para enseñar sin exponer nada** (2026-12-13):
+  `scripts/crear-corpus-demo.mjs` + `scripts/demo.ps1` → corpus **sintético**
+  de12 casos (`case_900001`…`case_900012`, rango que no colisiona con el real)
+  con identidad propia (`admin@demo.test`/`demo-admin-2026`), normas por
+  *junction* al BOE y túnel opcional. Verificado **12/12**, incluida la
+  comprobación de fugas: ni un `case_0000xx` real ni un usuario real en
+  pantalla. Documentado en `docs/12_DESPLIEGUE.md` («Demo para enseñar»).
+- [ ] Siguientes candidatos: export .docx en comparaciones y
   ampliar el histórico por ruta si el de 10.000 se queda corto.
 
 ## Mapa rápido

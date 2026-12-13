@@ -28,6 +28,9 @@ pnpm mfa                      # código TOTP de admin para entrar en local
 powershell -File scripts\tunel.ps1   # web + túnel público temporal de
                               #   Cloudflare (URL nueva en cada ejecución;
                               #   Ctrl+C lo para todo)
+powershell -File scripts\demo.ps1   # demo con corpus sintético (12 casos
+                              #   inventados, identidad propia) para enseñar
+                              #   la plataforma sin exponer datos reales
 ```
 
 CI: `.github/workflows/ci.yml` (push y PR a `main`) con **pnpm 11.8 + Node 24**

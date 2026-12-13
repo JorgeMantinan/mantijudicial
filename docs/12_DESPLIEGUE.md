@@ -115,10 +115,44 @@ el sha de la rama remota con el disco: si coinciden, no descarga nada).
 Mismo esquema, con más control: Docker + volumen para `cases/`, `laws/` y `data/`.
 Cualquier máquina Linux con Node 20+ sirve; el pipeline es solo Node.
 
+## Demo para enseñar (sin exponer nada)
+
+Para que un posible comprador vea la plataforma **sin** ver el corpus real ni
+los datos del despacho:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1            # web + túnel público
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -SinTunel  # solo en esta máquina
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Forzar    # regenera todo
+```
+
+- **Corpus sintético** en `C:\web2026\mantijudicial-demo` (lo genera
+  `scripts/crear-corpus-demo.mjs`): 12 casos inventados numerados
+  **`case_900001`…`case_900012`** (rango que no colisiona con el corpus real,
+  así una fuga se ve de un vistazo) con hechos, fundamentos, argumentos,
+  partes, pretensiones, cronología, citas, **frases candidatas**, **borradores
+  de los tres tipos** (con su `.docx`) y vías de actuación.
+- **Identidad propia**: `admin@demo.test` / `demo-admin-2026` (ORG_ADMIN) y
+  `letrado@demo.test` / `demo-letrado-2026` (LAWYER), **sin MFA**. No toca
+  `data/identity.json` real: todo pasa por `MANTIJUDICIAL_ROOT`.
+- **Normas**: *junction* a `laws/norms` del repo (el BOE es de reutilización
+  libre, `docs/11` §3.2): sin copiar95 MB y sin duplicar datos.
+- **Antes de enseñarlo**: comprueba que no aparezca ningún `case_0000xx` real
+  ni ningún usuario real (`/users` solo debe listar los de demo).
+
 ## Checklist antes de darlo a un cliente
 
 Comprobado en local el 7/10/2026 (sin despliegue): los `[x]` están verificados;
 los `[ ]` son acciones o dependen de Render.
+
+- [ ] **Licencia CENDOJ para demostraciones comerciales**: `docs/11` §3.1
+      prohíbe el uso comercial de las sentencias sin licencia. Para enseñar la
+      plataforma a un prospecto usa **`scripts/demo.ps1`** (corpus sintético):
+      así no hay uso comercial del corpus ni datos de terceros en pantalla.
+- [ ] **Nada de datos internos en una demo**: `data/` (usuarios, clientes,
+      notas, búsquedas, auditoría) y los casos subidos por el despacho no se
+      muestran nunca fuera del equipo (el corpus demo va aparte, en su propia
+      raíz).
 
 - [x] Repo **privado** (verificado con `gh repo view` → `visibility: PRIVATE`):
       la rama `data` contiene el corpus y los hashes de contraseñas. No la hagas
