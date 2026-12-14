@@ -10,6 +10,10 @@ Pipeline TypeScript de análisis de jurisprudencia del Tribunal Supremo y legisl
 - Procesamiento de legislación del BOE (`laws`) y vinculación con la jurisprudencia
 - Enriquecimiento con IA compatible OpenAI (`AI_API_KEY`) o proveedor local `opencode` como alternativa
 - Web Next.js con búsqueda, casos, leyes, informes, alertas, temas, evolución, revisión y generación de borradores de escrito
+- Búsqueda con tipos de resultado (casos, frases del tribunal, **frases candidatas**, artículos del BOE) y **tablas ordenables** en toda la web
+- Exportación de borradores a **`.docx`** (ficha, dossier e imprimible) además de CSV, JSON e impresión en PDF
+- **Métricas de tiempo por página** en `/eval` con histórico persistido (`data/rendimiento.json`)
+- Identidad propia con **MFA (TOTP)**, límite de intentos, permisos por despacho y auditoría de todo
 - Permisos por despacho y rol con modelo deny-by-default (`pipeline/lib/authorization.ts`)
 - Vistas imprimibles (PDF del navegador) de casos, dossier, comparación, alertas y temas
 - Tests unitarios con Vitest sobre el pipeline y la lib de la web
@@ -38,7 +42,8 @@ mantijudicial/
 ├── laws/                  Legislación BOE (fuera de git)
 ├── data/                  Identidad y datos operativos (fuera de git)
 ├── docs/                  Documentación de diseño (00_README.md es el índice)
-├── scripts/               Utilidades: push-data, render-bootstrap, corpus de juguete, backups
+├── scripts/               Utilidades: push-data, render-bootstrap, corpus de juguete, backups,
+│                          túnel (`tunel.ps1`), demo sintética (`demo.ps1`) y código MFA (`totp-code.mjs`)
 ├── supabase/              schema.sql de identidad (pendiente de activar)
 └── render.yaml            Blueprint de despliegue en Render
 ```
@@ -54,8 +59,8 @@ Este repositorio contiene **solo código** (`main`). Los datos no viajan por aqu
 
 ## Requisitos
 
-- Node.js >= 20
-- pnpm 11
+- Node.js >= 22 (en local y en la CI se usa Node 24)
+- pnpm 11 (la CI fija la 11.8 para que no flote la versión)
 - Corpus de datos (sentencias y leyes) disponible en disco, bien clonando `mantijudicial-data` o bien generando un corpus de juguete: `node scripts/crear-corpus-juguete.mjs <directorio>`
 - Opcional: `AI_API_KEY` (compatible OpenAI) para enriquecimiento; sin ella se usa `opencode`
 
@@ -87,6 +92,14 @@ Build de producción:
 ```bash
 pnpm exec next build       # o pnpm --dir apps/web build
 pnpm web:start
+```
+
+Utilidades locales (PowerShell):
+
+```powershell
+pnpm mfa                           # código TOTP de admin para entrar en local
+powershell -File scripts\tunel.ps1 # web + túnel público temporal (URL nueva cada vez)
+powershell -File scripts\demo.ps1  # demo con corpus SINTÉTICO para enseñar sin exponer datos
 ```
 
 ## Tests
@@ -125,3 +138,5 @@ Costes orientativos de IA: enriquecer caso ≈ $0,012; comparar ≈ $0,003; borr
 - Identidad hoy en `data/identity.json` sobre el disco: Supabase (SQL + RLS) está pendiente por cupo; `supabase/schema.sql` ya está listo.
 - Búsqueda semántica con embeddings: bloqueada (el proveedor no los da).
 - La subida de casos por la web siempre enriquece con IA (≈ 0,012 $/caso); para subir sin gastar usar el CLI con `--skip-enrich`.
+- **Acceso remoto**: red privada **Tailscale** (recomendado) o túnel temporal con `scripts/tunel.ps1`; para enseñar la plataforma a terceros, `scripts/demo.ps1` con corpus sintético.
+- **Opciones en la nube** comparadas en `docs/14_MIGRACION_AWS.md`: Amplify no puede ejecutar la app tal cual (disco, subidas, trabajos largos e identidad).

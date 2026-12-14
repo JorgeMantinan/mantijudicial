@@ -253,8 +253,15 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   *junction* al BOE y túnel opcional. Verificado **12/12**, incluida la
   comprobación de fugas: ni un `case_0000xx` real ni un usuario real en
   pantalla. Documentado en `docs/12_DESPLIEGUE.md` («Demo para enseñar»).
-- [ ] Siguientes candidatos: export .docx en comparaciones y
-  ampliar el histórico por ruta si el de 10.000 se queda corto.
+- [x] **Documentación de usuario al día** (2026-12-14): `/ayuda` con las
+  secciones «Buscar y analizar» (búsqueda con frases candidatas, tablas
+  ordenables) y el borrador en `.docx` en «Exportar e imprimir» + acceso
+  remoto en «Permisos y seguridad»; `README.md` con las características
+  nuevas, los scripts locales (`pnpm mfa`, túnel, demo) y los requisitos
+  reales (Node ≥22, pnpm fijado).
+- [ ] Siguientes candidatos: export .docx en la comparación de dos casos
+  (valor a decidir: esa pantalla no muestra borrador) y métricas históricas
+  por ruta si el histórico actual (10.000 mediciones) se queda corto.
 
 ## Mapa rápido
 

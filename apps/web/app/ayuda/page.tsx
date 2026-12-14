@@ -150,6 +150,29 @@ export default async function AyudaPage() {
       </div>
 
       <div className="section">
+        <h2>Buscar y analizar</h2>
+        <ul className="small">
+          <li>
+            <Link href="/search">Búsqueda</Link>: texto libre con filtro por tipo — casos, frases
+            del tribunal, <strong>frases candidatas</strong> (las citas con criterio de las
+            sentencias) y artículos del BOE. Guarda las consultas que uses.
+          </li>
+          <li>
+            <strong>Tablas ordenables</strong>: casi todas se ordenan pulsando la cabecera
+            (portada, <Link href="/patterns">Patrones</Link>, <Link href="/plazos">Plazos</Link>,{" "}
+            <Link href="/informes">Informes</Link>, temas, clientes y la ficha del caso); la
+            flecha indica el orden activo y los filtros se conservan.
+          </li>
+          <li>
+            En la ficha: <strong>«Frases candidatas para este caso»</strong> — citas textuales con
+            su porqué y su fuente, listas para reutilizar en un caso semejante. En{" "}
+            <Link href="/patterns">Patrones</Link> están agrupadas por origen (hechos,
+            fundamentos, alegaciones) y por cómo se resolvió cada una.
+          </li>
+        </ul>
+      </div>
+
+      <div className="section">
         <h2>Exportar e imprimir</h2>
         <ul className="small">
           <li>
@@ -162,6 +185,11 @@ export default async function AyudaPage() {
           <li>
             En cada ficha: «exportar JSON» (datos completos), «imprimir ficha», «dossier para el
             cliente» y el «informe imprimible» de cada comparación.
+          </li>
+          <li>
+            <strong>Borrador en Word</strong>: en la ficha, en el dossier y en la versión
+            imprimible hay «descargar el borrador en .docx» (con el tipo activo: casación,
+            alegaciones u oposición).
           </li>
           <li>
             <strong>Archivar</strong>: en la ficha, «Archivar» oculta el caso de la lista de{" "}
@@ -181,6 +209,11 @@ export default async function AyudaPage() {
           </li>
           <li>Las notas privadas son solo para el abogado y nunca salen en exportaciones.</li>
           <li>El administrador puede activar doble factor (TOTP) en <Link href="/users">Usuarios</Link>.</li>
+          <li>
+            <strong>Desde fuera de la oficina</strong>: con <em>Tailscale</em> entras por tu red
+            privada (solo tus dispositivos, sin puertos abiertos) o mediante el túnel temporal;
+            en cualquier caso la aplicación vuelve a pedir usuario y contraseña.
+          </li>
           <li>
             Toda alta, permiso o login queda en la auditoría (visible para el administrador en{" "}
             <Link href="/users">Usuarios → Actividad reciente</Link>).

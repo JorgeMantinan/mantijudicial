@@ -70,6 +70,13 @@ que no se reintenta sin permiso nuevo. El índice maestro (manifest) sí existe:
   CONSUMER_ABUSIVE_CLAUSES 17 (21,5 %), LEASE_PROPERTY 9 (11,4 %),
   PROPERTY_COMMUNITY 6 (7,6 %), COMMERCIAL 5 (6,3 %), OTHER 1 y PROCEDURAL 1;
   **FAMILY y SUCCESSIONS, 0 casos**.
+
+> **Actualizado (2026-12-14)**: 80/80 enriquecidos; sobre los **76 visibles**
+> (4 archivados): CONTRACTUAL 24 (31,6 %), CONSUMER_ABUSIVE_CLAUSES 17
+> (22,4 %), CIVIL_LIABILITY 15 (19,7 %), LEASE_PROPERTY 7 (9,2 %),
+> PROPERTY_COMMUNITY 5 (6,6 %), COMMERCIAL 3 (3,9 %), OTHER 3 (3,9 %) y
+> PROCEDURAL 2 (2,6 %); **FAMILY y SUCCESSIONS siguen en 0**. La advertencia
+> de no extrapolabilidad se mantiene igual.
 - Fechas concentradas (predomina 2026).
 - Con esto **no se pueden afirmar** "el sistema detecta patrones
   estadísticos". Sí se puede: "muestra de doctrina del TS con ejemplos
