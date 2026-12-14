@@ -29,6 +29,12 @@ export default async function CompareReportPage({
     <article className="print-sheet">
       <p className="small muted no-print">
         <Link href={`/cases/${id}`}>← Volver a la ficha</Link>
+        {report && (
+          <>
+            {" · "}
+            <a href={`/api/export/comparacion?a=${id}&b=${other}`}>descargar informe en .docx</a>
+          </>
+        )}
       </p>
       <PrintButton />
 
