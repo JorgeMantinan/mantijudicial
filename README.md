@@ -11,7 +11,7 @@ Pipeline TypeScript de análisis de jurisprudencia del Tribunal Supremo y legisl
 - Enriquecimiento con IA compatible OpenAI (`AI_API_KEY`) o proveedor local `opencode` como alternativa
 - Web Next.js con búsqueda, casos, leyes, informes, alertas, temas, evolución, revisión y generación de borradores de escrito
 - Búsqueda con tipos de resultado (casos, frases del tribunal, **frases candidatas**, artículos del BOE) y **tablas ordenables** en toda la web
-- Exportación de borradores a **`.docx`** (ficha, dossier e imprimible) además de CSV, JSON e impresión en PDF
+- Exportación a **`.docx`** de los borradores (ficha, dossier e imprimible) y del informe comparativo, además de CSV, JSON e impresión en PDF
 - **Métricas de tiempo por página** en `/eval` con histórico persistido (`data/rendimiento.json`)
 - Identidad propia con **MFA (TOTP)**, límite de intentos, permisos por despacho y auditoría de todo
 - Permisos por despacho y rol con modelo deny-by-default (`pipeline/lib/authorization.ts`)

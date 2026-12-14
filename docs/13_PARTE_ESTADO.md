@@ -259,9 +259,13 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   remoto en «Permisos y seguridad»; `README.md` con las características
   nuevas, los scripts locales (`pnpm mfa`, túnel, demo) y los requisitos
   reales (Node ≥22, pnpm fijado).
-- [ ] Siguientes candidatos: export .docx en la comparación de dos casos
-  (valor a decidir: esa pantalla no muestra borrador) y métricas históricas
-  por ruta si el histórico actual (10.000 mediciones) se queda corto.
+- [x] **Informe comparativo en `.docx`** (2026-12-14): nueva ruta
+  `/api/export/comparacion?a=…&b=…` con el mismo empaquetado sin
+  dependencias (`pipeline/lib/docx.ts`) y enlace en la pantalla de
+  comparación. Permisos: sesión + **VISUALIZAR los DOS casos** (401 / 400 /
+  403 comprobados), 13 comprobaciones en vivo y 4 tests (372 en total).
+- [ ] Siguientes candidatos: métricas históricas por ruta si el histórico
+  actual (10.000 mediciones) se queda corto.
 
 ## Mapa rápido
 

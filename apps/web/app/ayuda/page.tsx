@@ -189,7 +189,8 @@ export default async function AyudaPage() {
           <li>
             <strong>Borrador en Word</strong>: en la ficha, en el dossier y en la versión
             imprimible hay «descargar el borrador en .docx» (con el tipo activo: casación,
-            alegaciones u oposición).
+            alegaciones u oposición). La <strong>comparación de dos casos</strong> se descarga
+            también en .docx («descargar informe en .docx»).
           </li>
           <li>
             <strong>Archivar</strong>: en la ficha, «Archivar» oculta el caso de la lista de{" "}
