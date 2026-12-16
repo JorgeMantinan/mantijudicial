@@ -25,9 +25,10 @@ la lista de pendientes. No hace falta releer el historial.
   procedencia por proveedor+modelo+prompt+fecha **80/80** (con tokens
   reportados 1/80: el proveedor `opencode` no los publica). Golden 355/355
   y cruce 79/79 intactos.
-- **Golden set**: 78/79 confirmadas (20 verificadas en profundidad el
-  2026-11-20 con cita del dispositivo); `case_000032` sin confirmar (la
-  casación no se resolvió). `docs/sprint/GOLDEN_SET.md`.
+- **Golden set**: **79/79 confirmadas** (20 verificadas en profundidad el
+  2026-11-20 con cita del dispositivo; `case_000032` el 2026-12-16: sus
+  únicos expect son citas, verificadas 4/4 — el outcome de casación sigue
+  indeterminado y por eso no se le añadió). `docs/sprint/GOLDEN_SET.md`.
 - **Validación**: script propio (`scripts/sprint/validar-frases.mjs`) →
   0 errores de esquema, 0 avisos de verbatim sobre **607 frases** (19 falsos
   positivos por andamiaje del extractor resueltos; 3 correcciones reales:
@@ -237,10 +238,12 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   búsqueda), `getDuplicados` no los suma y el CLI de patrones los salta.
   Corpus: **80 directorios, 76 visibles** · umbral del smoke 80 → 77 ·
   `pnpm patterns` regenerado (`cases_analyzed: 76`) · **368 tests**.
-- [ ] `case_000032` en el golden set: **se queda sin confirmar a propósito**
-  (protocolo de `.opencode/skills/golden-set`: si el fallo no resuelve la
-  casación no se confirma — «no entráramos a resolver los recursos de
-  casación»); la justificación ya está en las `notes` de `golden.json`.
+- [x] `case_000032` en el golden set: **confirmado el 2026-12-16**. Su
+  entrada solo exige citas BOE (`must_cite_boe_ids`, 4/4 verificadas en el
+  texto); no lleva `cassation_outcome` porque el fallo no resolvió la
+  casación («no entráramos a resolver los recursos de casación»,
+  SÉPTIMO.1) y el protocolo lo prohibiría. Flag `review.golden`
+  sincronizado; `pnpm eval` → 79/79 confirmadas y 355/355 campos.
 - [x] **Plan de migración a la nube** (opción 2): `docs/14_MIGRACION_AWS.md`
   — por qué Amplify no puede ejecutar la app tal cual (4 bloqueos con los
   límites oficiales), comparativa Amplify/VM/local/Render, diseño por

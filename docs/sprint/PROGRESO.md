@@ -1,12 +1,12 @@
 # Progreso del sprint de frases (generado)
 
-> Generado por `scripts/sprint/estado-sprint.mjs` el 2026-12-10. NO editar a mano:
+> Generado por `scripts/sprint/estado-sprint.mjs` el 2026-12-16. NO editar a mano:
 > se regenera en cada pasada del sprint.
 
 ## Resumen
 
 - Casos: **80** · con structured/: **80** · con review.json: **80** · REVIEWED: **80**
-- Golden (cases/golden.json): **78 confirmadas** / 79 entradas (flags review.json: 78)
+- Golden (cases/golden.json): **79 confirmadas** / 79 entradas (flags review.json: 79)
 - Con frases_candidatas.json: **80/80**
 - Tokens históricos (suma de extraction.tokens.total): **0**
 - Prompts: 
@@ -47,7 +47,7 @@
 | case_000029 | si | enrich-v2.1 | REVIEWED | si | 9 |  |
 | case_000030 | si | enrich-v2.1 | REVIEWED | si | 8 |  |
 | case_000031 | si | enrich-v2.1 | REVIEWED | si | 9 |  |
-| case_000032 | si | enrich-v2.1 | REVIEWED | auto | 9 |  |
+| case_000032 | si | enrich-v2.1 | REVIEWED | si | 9 |  |
 | case_000033 | si | enrich-v2.1 | REVIEWED | si | 9 |  |
 | case_000034 | si | enrich-v2.1 | REVIEWED | si | 5 |  |
 | case_000035 | si | enrich-v2.1 | REVIEWED | si | 9 |  |

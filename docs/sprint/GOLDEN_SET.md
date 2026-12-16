@@ -45,7 +45,7 @@
 | case_000029 | ALTA | DISMISSED | DISMISSED | DISMISSED | 4/4 | — | Reglas, IA y citas concordantes con el texto. |
 | case_000030 | ALTA | DISMISSED | DISMISSED | DISMISSED | 3/3 | — | Reglas, IA y citas concordantes con el texto. |
 | case_000031 | ALTA | DISMISSED | DISMISSED | DISMISSED | 6/6 | — | Reglas, IA y citas concordantes con el texto. |
-| case_000032 | BAJA | — | PARTIALLY_ESTIMATED | UNKNOWN | 4/4 | — | Las reglas no detectan fallo en el texto. |
+| case_000032 | BAJA | — | PARTIALLY_ESTIMATED | UNKNOWN | 4/4 | — | Confirmada 2026-12-16: solo expect de citas (4/4 en el texto); sin outcome porque el fallo no resolvió la casación (SÉPTIMO.1). |
 | case_000033 | ALTA | DISMISSED | DISMISSED | DISMISSED | 2/2 | — | Reglas, IA y citas concordantes con el texto. |
 | case_000034 | ALTA | ESTIMED | ESTIMED | ESTIMED | 1/1 | — | Reglas, IA y citas concordantes con el texto. |
 | case_000035 | ALTA | ESTIMED | ESTIMED | ESTIMED | 2/2 | — | Reglas, IA y citas concordantes con el texto. |
