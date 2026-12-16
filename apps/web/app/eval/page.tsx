@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { getCalidadCorpus, getCostesIA, getEvalReport, getSistemaInfo } from "@/lib/dataset";
-import { medicionesDisponibles, resumenPorRuta, ultimasMediciones } from "@/lib/timings";
+import { estadisticasHistorico, resumenPorRuta, ultimasMediciones } from "@/lib/timings";
 import { SortTh } from "@/lib/sort-th";
 import { LAW_STATUS, QUOTE, label } from "@/lib/labels";
 
@@ -98,9 +98,8 @@ export default async function EvalPage({
     });
   // Tiempo por página (histórico + sesión); sin clave se respeta el orden por
   // defecto del agregado (las páginas más visitadas primero).
-  const fuenteTiempos = medicionesDisponibles();
-  const desdeTiempos = fuenteTiempos[0]?.at ?? "";
-  const tiemposOrden = [...resumenPorRuta(15, fuenteTiempos)].sort((a, b) => {
+  const { n: totalMediciones, desde: desdeTiempos } = estadisticasHistorico();
+  const tiemposOrden = [...resumenPorRuta(15)].sort((a, b) => {
     if (sortKey === "t-ruta") return cmpTexto(a.ruta, b.ruta);
     if (sortKey === "t-n") return cmpNumero(a.n, b.n);
     if (sortKey === "t-media") return cmpNumero(a.media, b.media);
@@ -348,7 +347,7 @@ export default async function EvalPage({
           (antes solo se medía el preámbulo del layout). Los ids se agrupan por patrón
           (<span className="mono">/cases/case_XXXXXX</span>). La sesión vive en memoria y el
           histórico se guarda en <span className="mono">data/rendimiento.json</span>:{" "}
-          {fuenteTiempos.length} mediciones
+          {totalMediciones} mediciones
           {desdeTiempos ? ` desde el ${new Date(desdeTiempos).toLocaleString("es-ES")}` : ""}.
         </p>
         {tiemposOrden.length === 0 ? (

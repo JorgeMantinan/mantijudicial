@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  medicionesDisponibles,
+  estadisticasHistorico,
   normalizarRuta,
   registrarPagina,
   resumenPorRuta,
@@ -45,13 +45,26 @@ describe("resumenPorRuta", () => {
     expect(ultimas[0]?.ms).toBe(1);
   });
 
-  it("sin histórico cargado devuelve la sesión (no se pisa nada en disco)", () => {
+  it("el histórico agrega aunque no se haya cargado nada (nada se pierde)", () => {
     registrarPagina(7, "/eval");
-    const disponibles = medicionesDisponibles();
-    expect(disponibles.some((item) => item.ruta === "/eval" && item.ms === 7)).toBe(true);
-    // Y el agregado se puede hacer sobre cualquier fuente, p.ej. la unión
-    // histórico + sesión que pinta /eval.
-    const resumen = resumenPorRuta(5, [...disponibles, ...disponibles]);
-    expect(resumen.find((item) => item.ruta === "/eval")?.n).toBeGreaterThanOrEqual(2);
+    const { n, desde } = estadisticasHistorico();
+    expect(n).toBeGreaterThanOrEqual(4); // las de los tests anteriores + esta
+    expect(desde).toBeTruthy();
+
+    const evalRuta = resumenPorRuta().find((item) => item.ruta === "/eval");
+    expect(evalRuta?.n).toBeGreaterThanOrEqual(1);
+    expect(evalRuta?.media).toBeGreaterThanOrEqual(1);
+    expect(resumenPorRuta().every((item) => item.n > 0)).toBe(true);
+  });
+
+  it("el recuento no se corta aunque las muestras por ruta se recorten", () => {
+    // 320 mediciones en una ruta: `n` sigue sumando (el histórico no se
+    // llena), mientras que las muestras (de las que sale el p95) se recortan.
+    for (let i = 0; i < 320; i += 1) registrarPagina(i, "/saturar");
+    const fila = resumenPorRuta().find((item) => item.ruta === "/saturar");
+    expect(fila?.n).toBe(320);
+    expect(fila?.max).toBe(319);
+    expect(fila?.p95).toBeGreaterThanOrEqual(0);
+    expect(estadisticasHistorico().n).toBeGreaterThanOrEqual(320);
   });
 });
