@@ -1,5 +1,7 @@
 # MantiJudicial
 
+> 🇬🇧 [English](README.en.md) · 🇪🇸 Español
+
 [![CI](https://github.com/JorgeMantinan/mantijudicial/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JorgeMantinan/mantijudicial/actions/workflows/ci.yml)
 
 Pipeline TypeScript de análisis de jurisprudencia del Tribunal Supremo y legislación del BOE, más una web Next.js para despachos de abogados: consulta de casos enriquecidos con IA, informes, alertas, temas, evolución jurisprudencial y borradores de escritos. Todo el texto de UI en castellano.
@@ -45,6 +47,7 @@ mantijudicial/
 ├── scripts/               Utilidades: push-data, render-bootstrap, corpus de juguete, backups,
 │                          túnel (`tunel.ps1`), demo sintética (`demo.ps1`) y código MFA (`totp-code.mjs`)
 ├── supabase/              schema.sql de identidad (pendiente de activar)
+├── GUIA_DESCARGA_CASOS_CIVIL.md   Guía de trabajo diario: descarga manual de casos civiles del CENDOJ
 └── render.yaml            Blueprint de despliegue en Render
 ```
 
@@ -59,7 +62,8 @@ Este repositorio contiene **solo código** (`main`). Los datos no viajan por aqu
 
 ## Requisitos
 
-- Node.js >= 22 (en local y en la CI se usa Node 24)
+- Node.js 22+ (en local y en la CI se usa Node 24)
+  - Nota: `package.json` todavía declara `engines.node >= 20` (herencia); este README y la CI (Node 24) exigen 22+, así que usa siempre Node 22 o superior
 - pnpm 11 (la CI fija la 11.8 para que no flote la versión)
 - Corpus de datos (sentencias y leyes) disponible en disco, bien clonando `mantijudicial-data` o bien generando un corpus de juguete: `node scripts/crear-corpus-juguete.mjs <directorio>`
 - Opcional: `AI_API_KEY` (compatible OpenAI) para enriquecimiento; sin ella se usa `opencode`
@@ -104,9 +108,12 @@ powershell -File scripts\demo.ps1  # demo con corpus SINTÉTICO para enseñar si
 
 ## Tests
 
+54 ficheros de test en total: **41 en `pipeline/lib/`** y **13 en `apps/web/lib/`** (373 tests: 312 del pipeline + 61 de la web).
+
 ```bash
 pnpm typecheck             # tsc --noEmit (solo pipeline/; la web: pnpm --dir apps/web exec tsc --noEmit)
-pnpm test                  # vitest: pipeline/lib/*.test.ts + apps/web/lib/*.test.ts
+pnpm test                  # vitest: pipeline/lib/*.test.ts + apps/web/lib/*.test.ts (los 54 ficheros)
+pnpm exec vitest run apps/web/lib   # SOLO los tests de la web (13 ficheros, 61 tests)
 pnpm exec next build       # build de la web (incluye su typecheck)
 ```
 
