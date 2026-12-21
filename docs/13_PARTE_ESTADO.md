@@ -267,8 +267,13 @@ Lotes de 3 ideas → código → `tsc` web + `test` + `next build` → `smoke.ps
   dependencias (`pipeline/lib/docx.ts`) y enlace en la pantalla de
   comparación. Permisos: sesión + **VISUALIZAR los DOS casos** (401 / 400 /
   403 comprobados), 13 comprobaciones en vivo y 4 tests (372 en total).
-- [ ] Siguientes candidatos: métricas históricas por ruta si el histórico
-  actual (10.000 mediciones) se queda corto.
+- [x] **Histórico de rendimiento por ruta** (2026-12-16, commit `1c427d1`):
+  `apps/web/lib/timings.ts` agrega por ruta (`n`, suma, máx y últimas 300
+  muestras → p95) en vez de guardar mediciones crudas, así el histórico ya
+  no da la vuelta ni pierde lo antiguo; migración automática desde el
+  formato antiguo (`mediciones: []`), 200 → 24 rutas y `data/rendimiento.json`
+  de 3,7 KB. `/eval` muestra el total acumulado. Verificado en vivo
+  (persiste tras reinicio), smoke TODO OK, 373 tests, CI verde.
 
 ## Mapa rápido
 
