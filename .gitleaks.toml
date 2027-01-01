@@ -1,0 +1,14 @@
+# Configuracion de gitleaks (v8) - https://github.com/gitleaks/gitleaks
+#
+# Contiene la allowlist de FALSOS POSITIVOS detectados en la revision
+# DevSecOps del 2027-01-01. Cada entrada esta justificada: son claves de
+# i18n, ids de catalogo legal, secretos de test o placeholders de documentacion,
+# NO secretos reales. Los hallazgos REALES no se allowlistean: se corrigen
+# moviendolos a variables de entorno.
+#
+# El resto del repositorio se escanea con la configuracion por defecto.
+[allowlist]
+paths = [
+  '''pipeline/05_laws\.ts$''',
+  '''pipeline/lib/totp\.test\.ts$''',
+]
