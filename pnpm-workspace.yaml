@@ -19,4 +19,7 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-arm64-msvc@16.5.1'
   - '@next/swc-win32-x64-msvc@16.5.1'
   - next@16.5.1
+  - vite@8.3.3
+  - '@vitest/mocker@5.0.3'
+  - vite@8.3.7
 verifyDepsBeforeRun: false
